@@ -4,7 +4,7 @@ import "./globals.css";
 import { auth } from "@/auth";
 import { SiteChrome } from "@/components/layout/site-chrome";
 import { isCurrentUserBotOwner } from "@/lib/admin-auth";
-import { i18n } from "@/config/i18n.config";
+import { i18n, isLocale } from "@/config/i18n.config";
 import { getDictionaryServer } from "@/dictionaries/server";
 import Script from "next/script";
 
@@ -16,7 +16,7 @@ const interSans = Poppins({
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
-  const language = lang === "pt-BR" ? "pt-BR" : "en-US";
+  const language = isLocale(lang) ? lang : "en-US";
 
   const t = getDictionaryServer(language);
 
@@ -52,7 +52,7 @@ export default async function RootLayout({
   params: Promise<{ lang: string }>;
 }>) {
   const { lang } = await params;
-  const language = lang === "pt-BR" ? "pt-BR" : "en-US";
+  const language = isLocale(lang) ? lang : "en-US";
   const session = await auth();
   const isBotOwner = await isCurrentUserBotOwner();
   return (

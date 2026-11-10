@@ -5,6 +5,7 @@ import { DiscordGuildFetchError, getDashboardGuildsForServerComponent } from "@/
 import { getDashboardBillingState } from "@/lib/billing";
 import { isCurrentUserBotOwner } from "@/lib/admin-auth";
 import { notFound, redirect } from "next/navigation";
+import { isLocale } from "@/config/i18n.config";
 
 export default async function GuildDashboardLayout({
   children,
@@ -14,7 +15,7 @@ export default async function GuildDashboardLayout({
   params: Promise<{ lang: string; guildId: string }>;
 }) {
   const { lang, guildId } = await params;
-  const language = lang === "pt-BR" ? "pt-BR" : "en-US";
+  const language = isLocale(lang) ? lang : "en-US";
   const session = await auth();
   const isBotOwner = await isCurrentUserBotOwner();
 

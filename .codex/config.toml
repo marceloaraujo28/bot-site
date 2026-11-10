@@ -1,0 +1,6 @@
+# Project-level Codex configuration. Loaded only when this repository is trusted.
+# The role instructions, approval gates and model-selection policy are defined
+# in ../AGENTS.md. The Tech Lead selects Luna or Terra when spawning a task.
+
+[features]
+multi_agent = true

@@ -3,8 +3,9 @@
 import { DashboardGuild } from "@/lib/dashboard-guilds";
 import { DashboardBillingState } from "@/lib/billing";
 import { createContext, useContext } from "react";
+import { Locale } from "@/config/i18n.config";
 
-export type DashboardLanguage = "pt-BR" | "en-US";
+export type DashboardLanguage = Locale;
 
 type DashboardGuildContextValue = {
   guild: DashboardGuild;

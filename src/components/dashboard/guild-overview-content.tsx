@@ -8,11 +8,13 @@ import {
 import Link from "next/link";
 import { useState } from "react";
 import { TrialActivationButton } from "@/components/dashboard/trial-activation-button";
+import { Locale } from "@/config/i18n.config";
+import { dashboardText } from "./messages";
 
 const FREE_EVENT_LIMIT = 3;
 const FREE_KILLBOARD_LIMIT = 15;
 
-function formatDate(value: string, language: "pt-BR" | "en-US") {
+function formatDate(value: string, language: Locale) {
   return new Intl.DateTimeFormat(language, {
     dateStyle: "medium",
     timeStyle: "short",
@@ -22,58 +24,48 @@ function formatDate(value: string, language: "pt-BR" | "en-US") {
 
 export function GuildOverviewContent() {
   const { guild, language, billing } = useDashboardGuild();
-  const isPortuguese = language === "pt-BR";
+  const t = (pt: string, en: string, es: string, ru: string, pl: string, tr: string) => dashboardText(language, pt, en, es, ru, pl, tr);
   const plansHref = `/dashboard/${guild.id}/plans`;
   const [feedback, setFeedback] = useState<
-    "activated" | "already_used" | "paid_subscription" | "error" | null
+    "activated" | "already_used" | "paid_subscription" | "pending_payment" | "error" | null
   >(null);
 
   const planName = billing.isTrial
-    ? isPortuguese
-      ? "Teste Premium"
-      : "Premium Trial"
+    ? t("Teste Premium", "Premium Trial", "Prueba Premium", "Пробный Premium", "Premium próbny", "Premium Deneme")
     : billing.plan === "FREE"
-      ? isPortuguese
-        ? "Gratuito"
-        : "Free"
+      ? t("Gratuito", "Free", "Gratis", "Бесплатно", "Darmowy", "Ücretsiz")
       : "Premium";
   const isPremium = billing.plan !== "FREE";
 
   return (
     <>
       <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-300">
-        {isPortuguese ? "Visão geral" : "Overview"}
+        {t("Visão geral", "Overview", "Resumen", "Обзор", "Przegląd", "Genel bakış")}
       </p>
       <h1 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-        {isPortuguese
-          ? `Tudo sob controle em ${guild.name}`
-          : `Everything under control in ${guild.name}`}
+        {t(`Tudo sob controle em ${guild.name}`, `Everything under control in ${guild.name}`, `Todo bajo control en ${guild.name}`, `Всё под контролем на сервере ${guild.name}`, `Wszystko pod kontrolą na serwerze ${guild.name}`, `${guild.name} sunucusunda her şey kontrol altında`)}
       </h1>
       <p className="mt-3 max-w-2xl text-slate-400">
-        {isPortuguese
-          ? "Acompanhe seu plano, consumo diário e recursos premium da sua guild."
-          : "Track your guild's plan, daily usage and premium features."}
+        {t("Acompanhe seu plano, consumo diário e recursos premium da sua guild.", "Track your guild's plan, daily usage and premium features.", "Consulta el plan, el uso diario y las funciones Premium de tu servidor.", "Отслеживайте план, ежедневное использование и Premium-функции сервера.", "Sprawdzaj plan, dzienne zużycie i funkcje Premium serwera.", "Sunucunuzun planını, günlük kullanımını ve Premium özelliklerini takip edin.")}
       </p>
 
       <div className="mt-8 grid gap-4 md:grid-cols-3">
         <MetricCard
-          label={isPortuguese ? "Plano atual" : "Current plan"}
+          label={t("Plano atual", "Current plan", "Plan actual", "Текущий план", "Aktualny plan", "Mevcut plan")}
           value={planName}
           accent="violet"
         />
         <MetricCard
-          label={isPortuguese ? "Status do bot" : "Bot status"}
-          value={isPortuguese ? "Ativo" : "Active"}
+          label={t("Status do bot", "Bot status", "Estado del bot", "Статус бота", "Status bota", "Bot durumu")}
+          value={t("Ativo", "Active", "Activo", "Активен", "Aktywny", "Aktif")}
           accent="emerald"
         />
         <MetricCard
-          label={isPortuguese ? "Validade" : "Valid until"}
+          label={t("Validade", "Valid until", "Válido hasta", "Действует до", "Ważny do", "Geçerlilik")}
           value={
             billing.validUntil
               ? formatDate(billing.validUntil, language)
-              : isPortuguese
-                ? "Sem expiração"
-                : "No expiry"
+              : t("Sem expiração", "No expiry", "Sin vencimiento", "Без срока", "Bez terminu", "Süresiz")
           }
           accent="amber"
         />
@@ -84,37 +76,37 @@ export function GuildOverviewContent() {
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">
               {isPremium
-                ? isPortuguese ? "Recursos Premium" : "Premium features"
-                : isPortuguese ? "Uso de hoje" : "Today's usage"}
+                ? t("Recursos Premium", "Premium features", "Funciones Premium", "Функции Premium", "Funkcje Premium", "Premium özellikleri")
+                : t("Uso de hoje", "Today's usage", "Uso de hoy", "Использование сегодня", "Dzisiejsze zużycie", "Bugünkü kullanım")}
             </p>
             <h2 className="mt-2 text-xl font-bold text-white">
               {isPremium
-                ? isPortuguese ? "Sua guild está sem limites" : "Your guild is unlimited"
-                : isPortuguese ? "Cotas gratuitas em UTC" : "Free quotas in UTC"}
+                ? t("Sua guild está sem limites", "Your guild is unlimited", "Tu servidor no tiene límites", "На вашем сервере нет ограничений", "Twój serwer nie ma limitów", "Sunucunuz sınırsız")
+                : t("Cotas gratuitas em UTC", "Free quotas in UTC", "Cuotas gratuitas en UTC", "Бесплатные лимиты по UTC", "Darmowe limity w UTC", "UTC ücretsiz kotaları")}
             </h2>
           </div>
           <p className="text-xs text-slate-500">
             {isPremium
-              ? isPortuguese ? "Enquanto o plano estiver ativo." : "While your plan is active."
-              : isPortuguese ? "Market permanece gratuito e ilimitado." : "Market remains free and unlimited."}
+              ? t("Enquanto o plano estiver ativo.", "While your plan is active.", "Mientras tu plan esté activo.", "Пока ваш план активен.", "Gdy plan jest aktywny.", "Planınız aktif olduğu sürece.")
+              : t("Market permanece gratuito e ilimitado.", "Market remains free and unlimited.", "Market sigue siendo gratis e ilimitado.", "Market остаётся бесплатным и без ограничений.", "Market pozostaje darmowy i bez limitu.", "Market ücretsiz ve sınırsız kalır.")}
           </p>
         </div>
         {isPremium ? (
           <div className="mt-5 grid gap-4 md:grid-cols-3">
-            <FeatureCard label={isPortuguese ? "Eventos" : "Events"} value={isPortuguese ? "Ilimitados" : "Unlimited"} />
-            <FeatureCard label="Killboard" value={isPortuguese ? "Ilimitado" : "Unlimited"} />
-            <FeatureCard label="Market" value={isPortuguese ? "Gratuito e ilimitado" : "Free and unlimited"} />
+            <FeatureCard label={t("Eventos", "Events", "Eventos", "События", "Wydarzenia", "Etkinlikler")} value={t("Ilimitados", "Unlimited", "Ilimitados", "Без ограничений", "Bez limitu", "Sınırsız")} />
+            <FeatureCard label="Killboard" value={t("Ilimitado", "Unlimited", "Ilimitado", "Без ограничений", "Bez limitu", "Sınırsız")} />
+            <FeatureCard label="Market" value={t("Gratuito e ilimitado", "Free and unlimited", "Gratis e ilimitado", "Бесплатно и без ограничений", "Za darmo i bez limitu", "Ücretsiz ve sınırsız")} />
           </div>
         ) : (
           <div className="mt-5 grid gap-4 md:grid-cols-2">
             <UsageCard
-              label={isPortuguese ? "Eventos iniciados" : "Events started"}
+              label={t("Eventos iniciados", "Events started", "Eventos iniciados", "Начатые события", "Rozpoczęte wydarzenia", "Başlatılan etkinlikler")}
               count={billing.usage.EVENTS_STARTED}
               limit={FREE_EVENT_LIMIT}
               language={language}
             />
             <UsageCard
-              label={isPortuguese ? "Notificações de Killboard" : "Killboard notifications"}
+              label={t("Notificações de Killboard", "Killboard notifications", "Notificaciones de Killboard", "Уведомления Killboard", "Powiadomienia Killboard", "Killboard bildirimleri")}
               count={billing.usage.KILLBOARD_NOTIFICATION}
               limit={FREE_KILLBOARD_LIMIT}
               language={language}
@@ -127,57 +119,44 @@ export function GuildOverviewContent() {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(137,92,246,0.25),transparent_30%),radial-gradient(circle_at_20%_90%,rgba(245,158,11,0.18),transparent_35%)]" />
         <div className="relative max-w-2xl">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-300">
-            {isPortuguese ? "Teste premium" : "Premium trial"}
+            {t("Teste premium", "Premium trial", "Prueba Premium", "Пробный Premium", "Okres próbny Premium", "Premium deneme")}
           </p>
           <h2 className="mt-3 text-2xl font-bold text-white">
             {billing.isTrial
-              ? isPortuguese
-                ? "Seu teste de Eventos e Killboard está ativo"
-                : "Your Events and Killboard trial is active"
-              : isPortuguese
-                ? "Desbloqueie Eventos e Killboard por 7 dias"
-                : "Unlock Events and Killboard for 7 days"}
+              ? t("Seu teste de Eventos e Killboard está ativo", "Your Events and Killboard trial is active", "Tu prueba de Eventos y Killboard está activa", "Пробный период событий и Killboard активен", "Okres próbny wydarzeń i Killboard jest aktywny", "Etkinlikler ve Killboard denemeniz aktif")
+              : t("Desbloqueie Eventos e Killboard por 7 dias", "Unlock Events and Killboard for 7 days", "Desbloquea Eventos y Killboard por 7 días", "Откройте события и Killboard на 7 дней", "Odblokuj wydarzenia i Killboard na 7 dni", "Etkinlikler ve Killboard'un kilidini 7 gün açın")}
           </h2>
           <p className="mt-3 text-sm leading-6 text-slate-300">
             {billing.isTrial
-              ? isPortuguese
-                ? "O teste não tem cobrança automática e expira na data informada acima."
-                : "The trial has no automatic charge and expires on the date above."
+              ? t("O teste não tem cobrança automática e expira na data informada acima.", "The trial has no automatic charge and expires on the date above.", "La prueba no tiene cobro automático y vence en la fecha indicada.", "Пробный период истекает в указанную дату без автоматического списания.", "Okres próbny wygasa w podanym terminie bez automatycznej płatności.", "Deneme yukarıda belirtilen tarihte otomatik ücret alınmadan sona erer.")
               : billing.trialUsed
-                ? isPortuguese
-                  ? "Esta guild já utilizou o período gratuito. Em breve você poderá escolher um plano pago."
-                  : "This guild has already used its free period. You will be able to choose a paid plan soon."
-                : isPortuguese
-                  ? "Ative uma única vez quando quiser. Não solicitaremos cartão nem criaremos cobrança automática."
-                  : "Activate it once whenever you are ready. No card and no automatic charge are required."}
+                ? t("Esta guild já utilizou o período gratuito. Em breve você poderá escolher um plano pago.", "This guild has already used its free period. You will be able to choose a paid plan soon.", "Este servidor ya utilizó el período gratuito. Pronto podrás elegir un plan de pago.", "Этот сервер уже использовал пробный период. Скоро можно будет выбрать платный план.", "Ten serwer wykorzystał już darmowy okres. Wkrótce będzie można wybrać płatny plan.", "Bu sunucu ücretsiz denemeyi kullandı. Yakında ücretli bir plan seçebileceksiniz.")
+                : t("Ative uma única vez quando quiser. Não solicitaremos cartão nem criaremos cobrança automática.", "Activate it once whenever you are ready. No card and no automatic charge are required.", "Actívala una vez cuando quieras. No solicitamos tarjeta ni cobros automáticos.", "Активируйте один раз, когда будете готовы. Карта и автоматические платежи не требуются.", "Aktywuj raz, kiedy chcesz. Karta ani automatyczne płatności nie są wymagane.", "Hazır olduğunuzda bir kez etkinleştirin. Kart veya otomatik ödeme gerekmez.")}
           </p>
 
           {feedback === "activated" && (
             <Feedback tone="success">
-              {isPortuguese
-                ? "Teste ativado com sucesso. Atualizando seu painel…"
-                : "Trial activated successfully. Updating your dashboard…"}
+              {t("Teste ativado com sucesso. Atualizando seu painel…", "Trial activated successfully. Updating your dashboard…", "Prueba activada. Actualizando tu panel…", "Пробный период активирован. Обновляем панель…", "Okres próbny aktywowany. Aktualizowanie panelu…", "Deneme etkinleştirildi. Panel güncelleniyor…")}
             </Feedback>
           )}
           {feedback === "already_used" && (
             <Feedback tone="neutral">
-              {isPortuguese
-                ? "Esta guild já utilizou o teste gratuito."
-                : "This guild has already used the free trial."}
+              {t("Esta guild já utilizou o teste gratuito.", "This guild has already used the free trial.", "Este servidor ya utilizó la prueba gratuita.", "Этот сервер уже использовал пробный период.", "Ten serwer wykorzystał już darmowy okres próbny.", "Bu sunucu ücretsiz denemeyi zaten kullandı.")}
             </Feedback>
           )}
           {feedback === "paid_subscription" && (
             <Feedback tone="neutral">
-              {isPortuguese
-                ? "Esta guild já possui uma assinatura ativa."
-                : "This guild already has an active subscription."}
+              {t("Esta guild já possui uma assinatura ativa.", "This guild already has an active subscription.", "Este servidor ya tiene una suscripción activa.", "На этом сервере уже есть активная подписка.", "Ten serwer ma już aktywną subskrypcję.", "Bu sunucunun zaten aktif bir aboneliği var.")}
+            </Feedback>
+          )}
+          {feedback === "pending_payment" && (
+            <Feedback tone="neutral">
+              {t("Existe um pagamento pendente para este servidor. Aguarde sua conclusão antes de ativar o teste.", "A payment is pending for this server. Please wait for it to complete before activating the trial.", "Hay un pago pendiente para este servidor. Espera a que termine antes de activar la prueba.", "Для сервера ожидается платёж. Дождитесь его завершения перед активацией пробного периода.", "Dla tego serwera oczekuje płatność. Poczekaj na jej zakończenie przed aktywacją okresu próbnego.", "Bu sunucu için bekleyen bir ödeme var. Denemeyi etkinleştirmeden önce tamamlanmasını bekleyin.")}
             </Feedback>
           )}
           {feedback === "error" && (
             <Feedback tone="error">
-              {isPortuguese
-                ? "Não foi possível ativar o teste agora. Confirme sua permissão de Administrador e tente novamente."
-                : "We could not activate the trial now. Confirm your Administrator permission and try again."}
+              {t("Não foi possível ativar o teste agora. Confirme sua permissão de Administrador e tente novamente.", "We could not activate the trial now. Confirm your Administrator permission and try again.", "No se pudo activar la prueba. Confirma tu permiso de administrador y vuelve a intentarlo.", "Не удалось активировать пробный период. Проверьте права администратора и повторите попытку.", "Nie udało się aktywować okresu próbnego. Sprawdź uprawnienia administratora i spróbuj ponownie.", "Deneme etkinleştirilemedi. Yönetici izninizi kontrol edip tekrar deneyin.")}
             </Feedback>
           )}
 
@@ -189,7 +168,7 @@ export function GuildOverviewContent() {
               href={plansHref}
               className="inline-flex items-center gap-2 rounded-xl border border-violet-300/35 bg-violet-500/10 px-4 py-2.5 text-sm font-bold text-violet-100 transition hover:bg-violet-500/20"
             >
-              {isPortuguese ? "Ver planos" : "View plans"}
+              {t("Ver planos", "View plans", "Ver planes", "Посмотреть планы", "Zobacz plany", "Planları gör")}
               <ExternalLink className="h-4 w-4" />
             </Link>
           </div>
@@ -232,7 +211,7 @@ function UsageCard({
   label: string;
   count: number;
   limit: number;
-  language: "pt-BR" | "en-US";
+  language: Locale;
 }) {
   return (
     <article className="rounded-2xl border border-white/10 bg-black/10 p-5">
@@ -241,7 +220,7 @@ function UsageCard({
         {count} / {limit}
       </p>
       <p className="mt-1 text-xs text-slate-500">
-        {language === "pt-BR" ? "Reinicia à meia-noite UTC" : "Resets at midnight UTC"}
+        {dashboardText(language, "Reinicia à meia-noite UTC", "Resets at midnight UTC", "Se reinicia a medianoche UTC", "Сброс в полночь UTC", "Reset o północy UTC", "UTC gece yarısı sıfırlanır")}
       </p>
     </article>
   );

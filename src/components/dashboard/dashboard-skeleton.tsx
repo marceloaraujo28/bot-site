@@ -1,8 +1,11 @@
+import { Locale } from "@/config/i18n.config";
+import { dashboardText } from "./messages";
+
 type DashboardSkeletonKind = "servers" | "workspace" | "plans";
 
 type DashboardSkeletonProps = {
   kind: DashboardSkeletonKind;
-  language: "pt-BR" | "en-US";
+  language: Locale;
 };
 
 function Placeholder({ className }: { className: string }) {
@@ -10,15 +13,10 @@ function Placeholder({ className }: { className: string }) {
 }
 
 function LoadingLabel({ language, kind }: DashboardSkeletonProps) {
-  const isPortuguese = language === "pt-BR";
   const label =
     kind === "servers"
-      ? isPortuguese
-        ? "Carregando seus servidores..."
-        : "Loading your servers..."
-      : isPortuguese
-        ? "Validando permissões e carregando dados da guild..."
-        : "Validating permissions and loading guild data...";
+      ? dashboardText(language, "Carregando seus servidores...", "Loading your servers...", "Cargando tus servidores...", "Загрузка серверов...", "Ładowanie serwerów...", "Sunucularınız yükleniyor...")
+      : dashboardText(language, "Validando permissões e carregando dados da guild...", "Validating permissions and loading guild data...", "Verificando permisos y cargando datos del servidor...", "Проверка прав и загрузка данных сервера...", "Sprawdzanie uprawnień i ładowanie danych serwera...", "İzinler doğrulanıyor ve sunucu verileri yükleniyor...");
 
   return (
     <p className="mt-5 text-sm text-slate-400" role="status">

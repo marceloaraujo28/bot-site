@@ -1,7 +1,7 @@
 import { LOCALE_COOKIE, Locale, isLocale } from "@/config/i18n.config";
 import { NextRequest, NextResponse } from "next/server";
 
-const LEGACY_LOCALE_PATTERN = /^\/(pt-BR|en-US)(?=\/|$)/;
+const LEGACY_LOCALE_PATTERN = /^\/(pt-BR|en-US|es-ES|ru|pl|tr)(?=\/|$)/;
 
 function localeFromAcceptLanguage(header: string | null): Locale {
   const preferences = (header ?? "")
@@ -23,6 +23,10 @@ function localeFromAcceptLanguage(header: string | null): Locale {
   for (const { language } of preferences) {
     if (language === "pt" || language.startsWith("pt-")) return "pt-BR";
     if (language === "en" || language.startsWith("en-")) return "en-US";
+    if (language === "es" || language.startsWith("es-")) return "es-ES";
+    if (language === "ru" || language.startsWith("ru-")) return "ru";
+    if (language === "pl" || language.startsWith("pl-")) return "pl";
+    if (language === "tr" || language.startsWith("tr-")) return "tr";
   }
 
   return "en-US";

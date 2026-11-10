@@ -31,7 +31,7 @@ export default function Documentation({ params }: { params: Promise<{ lang: Loca
       </ol>
 
       <div className="p-4 bg-yellow-900/20 border-l-4 border-yellow-400 rounded">
-        <p className="text-yellow-300 font-semibold">⚠️ Atenção:</p>
+        <p className="text-yellow-300 font-semibold">{t.docsInstalation.warning.title}</p>
         <p>
           {t.docsInstalation.warning.textInital} <strong>{t.docsInstalation.warning.textStrong}</strong>{" "}
           {t.docsInstalation.warning.textFinal}

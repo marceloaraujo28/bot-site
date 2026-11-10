@@ -5,6 +5,7 @@ import { Menu, X } from "lucide-react";
 import { use, useEffect, useState } from "react";
 import Breadcrumb from "@/components/breadcrumb/breadcrumb";
 import { getDictionaryClient } from "@/dictionaries/client";
+import { isLocale } from "@/config/i18n.config";
 
 export default function DocsLayout({
   children,
@@ -20,7 +21,7 @@ export default function DocsLayout({
   };
 
   const { lang } = use(params);
-  const language = lang === "pt-BR" ? "pt-BR" : "en-US";
+  const language = isLocale(lang) ? lang : "en-US";
   const t = getDictionaryClient(language);
 
   useEffect(() => {
@@ -72,6 +73,11 @@ export default function DocsLayout({
                 <li>
                   <Link href="/docs/channels" onClick={() => setIsOpen(false)}>
                     {t.docsLayout.channelsText}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/docs/killboard" onClick={() => setIsOpen(false)}>
+                    {t.docsLayout.killboardText}
                   </Link>
                 </li>
               </ul>

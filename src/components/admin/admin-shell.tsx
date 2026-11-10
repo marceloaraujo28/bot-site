@@ -5,6 +5,7 @@ import { Locale } from "@/config/i18n.config";
 import { Activity, BadgeDollarSign, ClipboardList, LayoutDashboard, Server, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { dashboardText } from "@/components/dashboard/messages";
 
 type AdminShellProps = {
   language: Locale;
@@ -42,11 +43,15 @@ const labels = {
     health: "System health",
     mobile: "Administrative navigation",
   },
+  "es-ES": { area: "Administración", overview: "Resumen", guilds: "Servidores", subscriptions: "Suscripciones", sales: "Ventas", audit: "Auditoría", health: "Estado del sistema", mobile: "Navegación administrativa" },
+  ru: { area: "Администрирование", overview: "Обзор", guilds: "Серверы", subscriptions: "Подписки", sales: "Продажи", audit: "Аудит", health: "Состояние системы", mobile: "Навигация администратора" },
+  pl: { area: "Administracja", overview: "Przegląd", guilds: "Serwery", subscriptions: "Subskrypcje", sales: "Sprzedaż", audit: "Audyt", health: "Stan systemu", mobile: "Nawigacja administracyjna" },
+  tr: { area: "Yönetim", overview: "Genel bakış", guilds: "Sunucular", subscriptions: "Abonelikler", sales: "Satışlar", audit: "Denetim", health: "Sistem durumu", mobile: "Yönetim menüsü" },
 } as const;
 
 export function AdminShell({ language, user, children }: AdminShellProps) {
   const pathname = usePathname();
-  const copy = labels[language];
+  const copy = labels[language] ?? labels["en-US"];
 
   return (
     <main className="min-h-screen bg-[#090a0f] text-white">
@@ -54,7 +59,7 @@ export function AdminShell({ language, user, children }: AdminShellProps) {
       <div className="border-b border-amber-300/10 bg-gradient-to-r from-amber-400/10 via-orange-500/5 to-transparent px-4 py-2.5 lg:px-8">
         <div className="mx-auto flex max-w-[1500px] items-center gap-2 text-xs font-semibold text-amber-100/90">
           <ShieldCheck className="h-4 w-4 text-amber-300" />
-          {language === "pt-BR" ? "Área restrita ao proprietário do Albion Event Bot" : "Restricted Albion Event Bot owner area"}
+          {dashboardText(language, "Área restrita ao proprietário do Albion Event Bot", "Restricted Albion Event Bot owner area", "Área restringida al propietario de Albion Event Bot", "Раздел только для владельца Albion Event Bot", "Obszar dostępny tylko dla właściciela Albion Event Bot", "Albion Event Bot sahibine özel alan")}
         </div>
       </div>
       <div className="mx-auto flex max-w-[1500px]">

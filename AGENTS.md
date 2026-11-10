@@ -33,6 +33,8 @@ The dashboard will share the bot's PostgreSQL database, but this repository is n
 - Validates changed behavior, localization, responsive navigation and regressions.
 - Runs the smallest relevant checks first, including `npm run lint` and `npm run build` when applicable.
 - Tests authorization boundaries for dashboard guild access and failure paths for billing webhooks when those features exist.
+- For limits, billing, authorization, configuration or localization changes, performs an adversarial review in addition to the happy path: reinstall/remove-and-setup cycles, language changes, UTC day boundaries, duplicate/concurrent requests, repeated webhooks, stale permissions and attempts to retain or reset entitlement state improperly.
+- Explicitly reports confirmed bypasses and high-risk hypotheses before publication, with the affected flow and a regression scenario.
 - Does not commit, push, open PRs, merge or deploy.
 
 ### 5. GitHub Agent and Code Reviewer
@@ -52,6 +54,28 @@ The dashboard will share the bot's PostgreSQL database, but this repository is n
 6. Tech Lead summarizes implementation, evidence and limitations, then requests user approval for publication.
 7. Only after explicit approval, GitHub Agent commits, pushes and opens or updates the PR.
 8. Tech Lead reports the final publication result.
+
+## Cost-aware delegation
+
+The Tech Lead chooses the model when creating each subagent; role files do not
+automatically classify a task. Use this policy to minimize latency and token
+usage:
+
+- **Micro changes:** The Tech Lead may implement directly without a subagent or
+  the full QA/review flow when the change is presentation-only, isolated to at
+  most two files, and has no effect on authentication, authorization, database,
+  API contracts, billing, payments, Vercel configuration, runtime processes or
+  publication. Run the smallest proportional validation when applicable.
+- **Simple delegated work:** Use `gpt-6-luna` with low reasoning for bounded,
+  low-risk work such as small component adjustments, copy/localization,
+  isolated file inspection or focused lightweight validation.
+- **Complex or sensitive work:** Use `gpt-6.1-terra` with medium reasoning for
+  database integration, authentication, authorization, billing, payments,
+  webhooks, security review, multi-file architecture, Vercel/runtime behavior
+  or production-facing risk.
+- Do not delegate merely to satisfy a role label. Prefer direct work for a
+  genuinely quick micro change, and delegate only when independence, risk or
+  parallelism justifies the overhead.
 
 ## Security and integration rules
 

@@ -1,5 +1,6 @@
 import { DashboardSkeleton } from "@/components/dashboard/dashboard-skeleton";
+import { getLoadingLocale } from "@/components/dashboard/loading-locale";
 
-export default function DashboardLoading() {
-  return <DashboardSkeleton kind="servers" language="en-US" />;
+export default async function DashboardLoading() {
+  return <DashboardSkeleton kind="servers" language={await getLoadingLocale()} />;
 }

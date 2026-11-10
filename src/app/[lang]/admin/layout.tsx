@@ -1,4 +1,5 @@
 import { AdminShell } from "@/components/admin/admin-shell";
+import { isLocale } from "@/config/i18n.config";
 import { AdminAuthenticationError, requireBotOwner } from "@/lib/admin-auth";
 import { notFound, redirect } from "next/navigation";
 
@@ -13,5 +14,5 @@ export default async function AdminLayout({ children, params }: { children: Reac
     if (error instanceof AdminAuthenticationError) redirect("/login");
     notFound();
   }
-  return <AdminShell language={lang === "pt-BR" ? "pt-BR" : "en-US"} user={owner.session.user}>{children}</AdminShell>;
+  return <AdminShell language={isLocale(lang) ? lang : "en-US"} user={owner.session.user}>{children}</AdminShell>;
 }

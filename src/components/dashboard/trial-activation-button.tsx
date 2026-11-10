@@ -3,12 +3,14 @@
 import { LoaderCircle, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Locale } from "@/config/i18n.config";
+import { dashboardText } from "./messages";
 
 type TrialActivationButtonProps = {
   guildId: string;
-  language: "pt-BR" | "en-US";
+  language: Locale;
   compact?: boolean;
-  onResult?: (result: "activated" | "already_used" | "paid_subscription" | "error") => void;
+  onResult?: (result: "activated" | "already_used" | "paid_subscription" | "pending_payment" | "error") => void;
 };
 
 export function TrialActivationButton({
@@ -19,7 +21,6 @@ export function TrialActivationButton({
 }: TrialActivationButtonProps) {
   const router = useRouter();
   const [isActivating, setIsActivating] = useState(false);
-  const isPortuguese = language === "pt-BR";
 
   async function activateTrial() {
     setIsActivating(true);
@@ -27,7 +28,7 @@ export function TrialActivationButton({
       const response = await fetch(`/api/dashboard/guilds/${guildId}/trial`, { method: "POST" });
       const data = (await response.json().catch(() => null)) as {
         activated?: boolean;
-        reason?: "already_used" | "paid_subscription";
+        reason?: "already_used" | "paid_subscription" | "pending_payment";
       } | null;
 
       if (!response.ok) throw new Error("Trial activation failed");
@@ -55,8 +56,8 @@ export function TrialActivationButton({
     >
       {isActivating ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
       {isActivating
-        ? isPortuguese ? "Ativando..." : "Activating..."
-        : isPortuguese ? "Ativar 7 dias grátis" : "Activate 7 free days"}
+        ? dashboardText(language, "Ativando...", "Activating...", "Activando...", "Активация...", "Aktywowanie...", "Etkinleştiriliyor...")
+        : dashboardText(language, "Ativar 7 dias grátis", "Activate 7 free days", "Activar 7 días gratis", "Активировать 7 бесплатных дней", "Aktywuj 7 dni za darmo", "7 günlük ücretsiz denemeyi başlat")}
     </button>
   );
 }

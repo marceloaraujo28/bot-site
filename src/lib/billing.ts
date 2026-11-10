@@ -1,5 +1,23 @@
 import { databasePool } from "@/lib/database";
 
+type BillingClient = { query: typeof databasePool.query };
+export async function lockGuildBilling(client: BillingClient, guildId: string) {
+  await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`billing:${guildId}`]);
+}
+
+export async function hasActivePremium(client: BillingClient, guildId: string) {
+  const result = await client.query<{ active: boolean }>(`SELECT EXISTS (
+    SELECT 1 FROM "BillingSubscription" WHERE "guildId" = $1 AND product IN ('EVENTS_MARKET', 'KILLBOARD', 'BUNDLE')
+      AND status IN ('ACTIVE','TRIALING') AND ("currentPeriodEnd" IS NULL OR "currentPeriodEnd" > (NOW() AT TIME ZONE 'UTC'))
+    UNION ALL
+    SELECT 1 FROM "GuildEntitlement" entitlement LEFT JOIN "BillingSubscription" subscription ON subscription.id = entitlement."subscriptionId"
+      WHERE entitlement."guildId" = $1 AND entitlement.active = true
+      AND entitlement.feature IN ('EVENTS','KILLBOARD') AND (entitlement."validUntil" IS NULL OR entitlement."validUntil" > (NOW() AT TIME ZONE 'UTC'))
+      AND (entitlement.source = 'MANUAL' OR (subscription.status IN ('ACTIVE','TRIALING') AND (subscription."currentPeriodEnd" IS NULL OR subscription."currentPeriodEnd" > (NOW() AT TIME ZONE 'UTC'))))
+  ) AS active`, [guildId]);
+  return result.rows[0].active;
+}
+
 export type BillingPlan = "FREE" | "EVENTS_MARKET" | "KILLBOARD" | "BUNDLE";
 export type BillingFeature = "EVENTS" | "MARKET" | "KILLBOARD";
 export type BillingUsageMetric = "EVENTS_STARTED" | "MARKET_QUERY" | "KILLBOARD_NOTIFICATION";
@@ -20,6 +38,11 @@ const FEATURES_BY_PRODUCT: Record<Exclude<BillingPlan, "FREE">, BillingFeature[]
   BUNDLE: ["EVENTS", "MARKET", "KILLBOARD"],
 };
 
+// Legacy Prisma billing columns are timestamp without time zone and contain UTC.
+// Passing JS Dates through pg would encode local time before Postgres discards
+// the offset, so send explicit UTC wall-clock strings for those columns.
+function utcTimestamp(value: Date) { return value.toISOString().replace(/Z$/, ""); }
+
 function utcDayStart(now = new Date()) {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 }
@@ -38,19 +61,19 @@ export async function getDashboardBillingState(guildId: string, now = new Date()
       status: "ACTIVE" | "TRIALING";
       currentPeriodEnd: Date | null;
     }>(
-      `SELECT "product", "status", "currentPeriodEnd"
+      `SELECT "product", "status", "currentPeriodEnd" AT TIME ZONE 'UTC' AS "currentPeriodEnd"
        FROM "BillingSubscription"
        WHERE "guildId" = $1
          AND "status" = ANY($2::"BillingSubscriptionStatus"[])
          AND ("currentPeriodEnd" IS NULL OR "currentPeriodEnd" > $3)
        ORDER BY "createdAt" DESC`,
-      [guildId, ACTIVE_STATUSES, now],
+      [guildId, ACTIVE_STATUSES, utcTimestamp(now)],
     ),
     databasePool.query<{
       feature: BillingFeature;
       validUntil: Date | null;
     }>(
-      `SELECT entitlement."feature", entitlement."validUntil"
+      `SELECT entitlement."feature", entitlement."validUntil" AT TIME ZONE 'UTC' AS "validUntil"
        FROM "GuildEntitlement" entitlement
        LEFT JOIN "BillingSubscription" subscription ON subscription."id" = entitlement."subscriptionId"
        WHERE entitlement."guildId" = $1
@@ -63,7 +86,7 @@ export async function getDashboardBillingState(guildId: string, now = new Date()
              AND (subscription."currentPeriodEnd" IS NULL OR subscription."currentPeriodEnd" > $2)
            )
          )`,
-      [guildId, now, ACTIVE_STATUSES],
+      [guildId, utcTimestamp(now), ACTIVE_STATUSES],
     ),
     databasePool.query<{ metric: BillingUsageMetric; count: number }>(
       `SELECT "metric", "count"
@@ -118,7 +141,7 @@ export async function getDashboardBillingState(guildId: string, now = new Date()
 
 export type TrialActivationResult =
   | { activated: true; state: DashboardBillingState }
-  | { activated: false; reason: "already_used" | "paid_subscription"; state: DashboardBillingState };
+  | { activated: false; reason: "already_used" | "paid_subscription" | "pending_payment"; state: DashboardBillingState };
 
 export async function activateDashboardTrial(guildId: string, discordUserId: string): Promise<TrialActivationResult> {
   const now = new Date();
@@ -128,6 +151,7 @@ export async function activateDashboardTrial(guildId: string, discordUserId: str
 
   try {
     await client.query("BEGIN");
+    await lockGuildBilling(client, guildId);
 
     const guild = await client.query<{ guildID: string }>('SELECT "guildID" FROM "Guilds" WHERE "guildID" = $1 FOR KEY SHARE', [guildId]);
     if (!guild.rowCount) throw new Error("Guild is not configured.");
@@ -142,6 +166,16 @@ export async function activateDashboardTrial(guildId: string, discordUserId: str
       return { activated: false, reason: "already_used", state: await getDashboardBillingState(guildId) };
     }
 
+    const openPayment = await client.query(`SELECT 1 FROM "BillingPaymentOrder" WHERE "guildId" = $1 AND status IN ('CREATING','PENDING','UNCERTAIN','REVIEW') LIMIT 1`, [guildId]);
+    if (openPayment.rowCount) {
+      await client.query("COMMIT");
+      return { activated: false, reason: "pending_payment", state: await getDashboardBillingState(guildId) };
+    }
+    if (await hasActivePremium(client, guildId)) {
+      await client.query("COMMIT");
+      return { activated: false, reason: "paid_subscription", state: await getDashboardBillingState(guildId) };
+    }
+
     const paidSubscription = await client.query<{ id: number }>(
       `SELECT "id" FROM "BillingSubscription"
        WHERE "guildId" = $1
@@ -149,7 +183,7 @@ export async function activateDashboardTrial(guildId: string, discordUserId: str
          AND "status" = 'ACTIVE'
          AND ("currentPeriodEnd" IS NULL OR "currentPeriodEnd" > $3)
        LIMIT 1`,
-      [guildId, ["STRIPE", "ASAAS"], now],
+      [guildId, ["STRIPE", "ASAAS"], utcTimestamp(now)],
     );
     if (paidSubscription.rowCount) {
       await client.query("COMMIT");
@@ -164,7 +198,7 @@ export async function activateDashboardTrial(guildId: string, discordUserId: str
           "currentPeriodStart", "currentPeriodEnd", "createdByDiscordUserId", "metadata", "updatedAt"
         ) VALUES ($1, 'BUNDLE', 'INTERNAL', 'TRIALING', $2, $3, $4, $5, $6::jsonb, $3)
         RETURNING "id"`,
-        [guildId, externalSubscriptionId, now, currentPeriodEnd, discordUserId, JSON.stringify({ trial: true, durationDays: 7 })],
+        [guildId, externalSubscriptionId, utcTimestamp(now), utcTimestamp(currentPeriodEnd), discordUserId, JSON.stringify({ trial: true, durationDays: 7 })],
       );
       subscriptionId = created.rows[0].id;
     } catch (error: unknown) {
@@ -186,7 +220,7 @@ export async function activateDashboardTrial(guildId: string, discordUserId: str
           "active" = true,
           "validUntil" = EXCLUDED."validUntil",
           "updatedAt" = EXCLUDED."updatedAt"`,
-        [guildId, feature, subscriptionId, currentPeriodEnd, now],
+        [guildId, feature, subscriptionId, utcTimestamp(currentPeriodEnd), utcTimestamp(now)],
       );
     }
 

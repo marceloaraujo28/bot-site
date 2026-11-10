@@ -8,6 +8,7 @@ import { DashboardBillingState } from "@/lib/billing";
 import { BarChart3, LayoutDashboard, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { dashboardText } from "./messages";
 
 type DashboardGuildShellProps = {
   guild: DashboardGuild;
@@ -21,7 +22,8 @@ type DashboardGuildShellProps = {
 
 export function DashboardGuildShell({ guild, guilds, language, user, billing, children, isBotOwner = false }: DashboardGuildShellProps) {
   const pathname = usePathname();
-  const isPortuguese = language === "pt-BR";
+  const overviewLabel = dashboardText(language, "Visão geral", "Overview", "Resumen", "Обзор", "Przegląd", "Genel bakış");
+  const plansLabel = dashboardText(language, "Planos", "Plans", "Planes", "Планы", "Plany", "Planlar");
   const overviewHref = `/dashboard/${guild.id}`;
   const plansHref = `${overviewHref}/plans`;
   const isPlans = pathname?.endsWith("/plans") ?? false;
@@ -36,8 +38,8 @@ export function DashboardGuildShell({ guild, guilds, language, user, billing, ch
             <div className="flex items-center gap-2 text-sm text-violet-50">
               <Sparkles className="h-4 w-4 text-amber-300" />
               <span>{billing.isTrial
-                ? (isPortuguese ? "Seu teste premium está ativo." : "Your premium trial is active.")
-                : (isPortuguese ? "Experimente os recursos premium de Eventos e Killboard por 7 dias." : "Try premium Events and Killboard features free for 7 days.")}</span>
+                ? dashboardText(language, "Seu teste premium está ativo.", "Your premium trial is active.", "Tu prueba Premium está activa.", "Ваш пробный Premium активен.", "Twój okres próbny Premium jest aktywny.", "Premium denemeniz aktif.")
+                : dashboardText(language, "Experimente os recursos premium de Eventos e Killboard por 7 dias.", "Try premium Events and Killboard features free for 7 days.", "Prueba Eventos y Killboard Premium gratis durante 7 días.", "Попробуйте Premium-функции событий и Killboard бесплатно 7 дней.", "Wypróbuj funkcje Premium wydarzeń i Killboard przez 7 dni za darmo.", "Etkinlikler ve Killboard Premium özelliklerini 7 gün ücretsiz deneyin.")}</span>
             </div>
             {!hasPremium && !billing.trialUsed && (
               <TrialActivationButton guildId={guild.id} language={language} compact />
@@ -46,17 +48,17 @@ export function DashboardGuildShell({ guild, guilds, language, user, billing, ch
         </div>}
         <div className="mx-auto flex max-w-[1500px]">
           <aside className="hidden w-60 shrink-0 border-r border-white/8 px-4 py-7 lg:block">
-            <p className="mb-4 px-3 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500">{isPortuguese ? "Painel" : "Dashboard"}</p>
+            <p className="mb-4 px-3 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500">{dashboardText(language, "Painel", "Dashboard", "Panel", "Панель", "Panel", "Panel")}</p>
             <nav className="space-y-1">
-              <SidebarLink href={overviewHref} active={!isPlans} icon={<LayoutDashboard className="h-4 w-4" />} label={isPortuguese ? "Visão geral" : "Overview"} />
-              <SidebarLink href={plansHref} active={isPlans} icon={<BarChart3 className="h-4 w-4" />} label={isPortuguese ? "Planos" : "Plans"} />
+              <SidebarLink href={overviewHref} active={!isPlans} icon={<LayoutDashboard className="h-4 w-4" />} label={overviewLabel} />
+              <SidebarLink href={plansHref} active={isPlans} icon={<BarChart3 className="h-4 w-4" />} label={plansLabel} />
             </nav>
           </aside>
           <section className="min-w-0 flex-1 px-4 py-8 sm:px-8 lg:px-12">
             <div className="mb-6 flex items-center gap-2 text-xs text-slate-500 lg:hidden">
-              <Link href={overviewHref} className={!isPlans ? "text-violet-200" : "hover:text-white"}>{isPortuguese ? "Visão geral" : "Overview"}</Link>
+              <Link href={overviewHref} className={!isPlans ? "text-violet-200" : "hover:text-white"}>{overviewLabel}</Link>
               <span>•</span>
-              <Link href={plansHref} className={isPlans ? "text-violet-200" : "hover:text-white"}>{isPortuguese ? "Planos" : "Plans"}</Link>
+              <Link href={plansHref} className={isPlans ? "text-violet-200" : "hover:text-white"}>{plansLabel}</Link>
             </div>
             {children}
           </section>
