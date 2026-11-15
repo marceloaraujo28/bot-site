@@ -1,11 +1,15 @@
 export const enUs = {
   HomePage: {
     title: "Albion Event Bot",
-    description: "A bot to help you loot split and check market prices in Albion Online.",
-    subtitle: "Loot split fairly and quickly with your friends!",
+    heroBadge: "A complete toolkit for your guild",
+    description: "Organize events, follow battles, and check market prices in Albion Online.",
+    subtitle: "Events, Killboard, and guild tools in one place.",
     addToDiscord: "Add to Discord",
     makeDonation: "Make a Donation",
+    exploreFeatures: "Explore the features",
     aboutBot: "About the Bot",
+    featuresEyebrow: "Built for Albion guilds",
+    featuresDescription: "Organize your guild on Discord with tools for every step — from events to their history.",
     splitLoot: "Loot Split",
     splitLootDescription:
       "Create events, track player participation, and simulate loot splitting based on each one's participation time — all quickly and fairly.",
@@ -14,9 +18,15 @@ export const enUs = {
     balanceManagement: "Balance Management",
     balanceManagementDescription:
       "Track the amounts owed to each player after the event, record deposits, withdrawals, and keep your guild's balance always organized.",
+    killboard: "Killboard",
+    killboardDescription: "Track player, guild, and alliance kills and deaths, with notifications organized in your server's channels.",
+    dashboard: "Events Dashboard",
+    dashboardDescription: "Review recent events, duration, participants, and recorded values for your guild in a dedicated dashboard.",
     multilingual: "Multilingual",
     multilingualDescription:
       "The bot speaks your language! Multi-language support makes it easy for players from all over the world.",
+    languagesTitle: "Available in six languages",
+    languagesDescription: "Choose the experience in your preferred language.",
   },
   ContributionPage: {
     titleInitial: "💜 Help the",

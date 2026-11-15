@@ -2,19 +2,29 @@
 export const dictionary = {
   "HomePage": {
     "title": "Bot de eventos de Albion",
-    "description": "Un bot que te ayudará a dividir el botín y comprobar los precios del mercado en Albion Online.",
-    "subtitle": "¡El botín se divide de manera justa y rápida con tus amigos!",
+    "heroBadge": "Una experiencia completa para tu gremio",
+    "description": "Organiza eventos, sigue las batallas y consulta los precios del mercado en Albion Online.",
+    "subtitle": "Eventos, Killboard y herramientas para tu gremio en un solo lugar.",
     "addToDiscord": "Agregar a la discordia",
     "makeDonation": "hacer una donación",
+    "exploreFeatures": "Descubre las funciones",
     "aboutBot": "Acerca del robot",
+    "featuresEyebrow": "Creado para los gremios de Albion",
+    "featuresDescription": "Organiza tu gremio en Discord con herramientas para cada etapa, desde los eventos hasta su historial.",
     "splitLoot": "División del botín",
     "splitLootDescription": "Cree eventos, realice un seguimiento de la participación de los jugadores y simule la división del botín según el tiempo de participación de cada uno, todo de forma rápida y justa.",
     "marketPrice": "Precio de mercado",
     "marketPriceDescription": "Consulta los precios de cualquier artículo del juego directamente en Discord, con soporte para todos los servidores.",
     "balanceManagement": "Gestión de saldo",
     "balanceManagementDescription": "Realice un seguimiento de los montos adeudados a cada jugador después del evento, registre depósitos y retiros y mantenga el saldo de su gremio siempre organizado.",
+    "killboard": "Killboard",
+    "killboardDescription": "Sigue las kills y muertes de jugadores, gremios y alianzas con notificaciones organizadas en los canales de tu servidor.",
+    "dashboard": "Panel de eventos",
+    "dashboardDescription": "Consulta los eventos recientes, su duración, participantes y valores registrados de tu gremio en un panel dedicado.",
     "multilingual": "Plurilingüe",
-    "multilingualDescription": "¡El bot habla tu idioma! La compatibilidad con varios idiomas lo hace fácil para jugadores de todo el mundo."
+    "multilingualDescription": "¡El bot habla tu idioma! La compatibilidad con varios idiomas lo hace fácil para jugadores de todo el mundo.",
+    "languagesTitle": "Disponible en seis idiomas",
+    "languagesDescription": "Elige la experiencia en tu idioma preferido."
   },
   "ContributionPage": {
     "titleInitial": "💜 Ayuda al",

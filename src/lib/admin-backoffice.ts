@@ -187,7 +187,7 @@ export async function getAdminGuildDetail(guildId: string) {
 
   const [billing, subscriptions, audit] = await Promise.all([
     getDashboardBillingState(guildId),
-    databasePool.query(`SELECT s.*, s."currentPeriodStart" AT TIME ZONE 'UTC' AS "currentPeriodStart", s."currentPeriodEnd" AT TIME ZONE 'UTC' AS "currentPeriodEnd", s."createdAt" AT TIME ZONE 'UTC' AS "createdAt", s."updatedAt" AT TIME ZONE 'UTC' AS "updatedAt" FROM "BillingSubscription" s WHERE s."guildId" = $1 ORDER BY s."createdAt" DESC LIMIT 100`, [guildId]),
+    databasePool.query(`SELECT s.*, COALESCE((s.metadata->>'durationMonths')::int, p."durationMonths") AS "durationMonths", s."currentPeriodStart" AT TIME ZONE 'UTC' AS "currentPeriodStart", s."currentPeriodEnd" AT TIME ZONE 'UTC' AS "currentPeriodEnd", s."createdAt" AT TIME ZONE 'UTC' AS "createdAt", s."updatedAt" AT TIME ZONE 'UTC' AS "updatedAt" FROM "BillingSubscription" s LEFT JOIN "BillingPaymentOrder" p ON p.id::text = s.metadata->>'orderId' WHERE s."guildId" = $1 ORDER BY s."createdAt" DESC LIMIT 100`, [guildId]),
     databasePool.query(`SELECT * FROM "AdminAuditLog" WHERE "targetGuildId" = $1 ORDER BY "createdAt" DESC LIMIT 100`, [guildId]),
   ]);
   // Webhook events are not linked to a guild in the current schema. Returning

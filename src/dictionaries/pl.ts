@@ -2,19 +2,29 @@
 export const dictionary = {
   "HomePage": {
     "title": "Bot Wydarzenia Albionu",
-    "description": "Bot, który pomoże Ci dzielić łupy i sprawdzać ceny rynkowe w Albion Online.",
-    "subtitle": "Łup dziel się sprawiedliwie i szybko ze znajomymi!",
+    "heroBadge": "Kompletny zestaw narzędzi dla twojej gildii",
+    "description": "Organizuj wydarzenia, śledź bitwy i sprawdzaj ceny rynkowe w Albion Online.",
+    "subtitle": "Wydarzenia, Killboard i narzędzia gildii w jednym miejscu.",
     "addToDiscord": "Dodaj do Discorda",
     "makeDonation": "Ofiarować",
+    "exploreFeatures": "Poznaj funkcje",
     "aboutBot": "O Bocie",
+    "featuresEyebrow": "Stworzone dla gildii Albion",
+    "featuresDescription": "Zarządzaj gildią na Discordzie dzięki narzędziom na każdym etapie — od wydarzeń po ich historię.",
     "splitLoot": "Podział łupów",
     "splitLootDescription": "Twórz wydarzenia, śledź udział graczy i symuluj podział łupów na podstawie czasu uczestnictwa każdego z nich — wszystko szybko i uczciwie.",
     "marketPrice": "Cena rynkowa",
     "marketPriceDescription": "Sprawdź ceny dowolnego przedmiotu w grze bezpośrednio na Discordzie, z obsługą wszystkich serwerów.",
     "balanceManagement": "Zarządzanie saldem",
     "balanceManagementDescription": "Śledź kwoty należne każdemu graczowi po wydarzeniu, rejestruj wpłaty, wypłaty i utrzymuj zawsze uporządkowane saldo swojej gildii.",
+    "killboard": "Killboard",
+    "killboardDescription": "Śledź zabójstwa i zgony graczy, gildii oraz sojuszy, a powiadomienia otrzymuj na odpowiednich kanałach serwera.",
+    "dashboard": "Panel wydarzeń",
+    "dashboardDescription": "Przeglądaj ostatnie wydarzenia gildii, ich czas trwania, uczestników i zapisane wartości w dedykowanym panelu.",
     "multilingual": "Wielojęzyczny",
-    "multilingualDescription": "Bot mówi w Twoim języku! Obsługa wielu języków ułatwia grę graczom z całego świata."
+    "multilingualDescription": "Bot mówi w Twoim języku! Obsługa wielu języków ułatwia grę graczom z całego świata.",
+    "languagesTitle": "Dostępny w sześciu językach",
+    "languagesDescription": "Wybierz obsługę w preferowanym języku."
   },
   "ContributionPage": {
     "titleInitial": "💜 Pomóż",

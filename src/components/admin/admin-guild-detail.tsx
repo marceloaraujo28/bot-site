@@ -67,7 +67,7 @@ export function AdminGuildDetail({ language, detail }: { language: Language; det
   const installed = Boolean(guild.installedAt);
   const usage = [
     ["EVENTS_STARTED", dashboardText(language, "Eventos iniciados", "Events started", "Eventos iniciados", "Начатые события", "Rozpoczęte wydarzenia", "Başlatılan etkinlikler"), billing.usage.EVENTS_STARTED ?? 0, billing.features.includes("EVENTS") ? "∞" : "3"],
-    ["KILLBOARD_NOTIFICATION", "Killboard", billing.usage.KILLBOARD_NOTIFICATION ?? 0, billing.features.includes("KILLBOARD") ? "∞" : "15"],
+    ["KILLBOARD_NOTIFICATION", "Killboard", billing.usage.KILLBOARD_NOTIFICATION ?? 0, billing.features.includes("KILLBOARD") ? "∞" : "30"],
     ["MARKET_QUERY", "Market", billing.usage.MARKET_QUERY ?? 0, "∞"],
   ];
 
@@ -82,7 +82,7 @@ export function AdminGuildDetail({ language, detail }: { language: Language; det
       <div className="space-y-5">
         <section className="rounded-2xl border border-white/8 bg-[#11131a] p-5"><h2 className="flex items-center gap-2 font-bold text-white"><Database className="h-4 w-4 text-violet-300" />{t.usage}</h2><div className="mt-5 grid gap-3 sm:grid-cols-3">{usage.map(([key, label, used, limit]) => <div key={String(key)} className="rounded-xl border border-white/8 bg-black/15 p-4"><p className="text-xs text-slate-500">{label}</p><p className="mt-2 text-2xl font-bold text-white">{used}<span className="text-sm font-medium text-slate-500">/{limit}</span></p></div>)}</div></section>
         <section className="rounded-2xl border border-white/8 bg-[#11131a] p-5"><h2 className="flex items-center gap-2 font-bold text-white"><ShieldCheck className="h-4 w-4 text-emerald-300" />{t.features}</h2><div className="mt-4 flex flex-wrap gap-2">{billing.features.length ? billing.features.map((feature) => <Badge key={feature} tone="emerald" label={feature} />) : <span className="text-sm text-slate-500">{t.free}</span>}</div></section>
-        <RecordTable language={language} title={t.subscriptions} icon={<CreditCard className="h-4 w-4 text-violet-300" />} rows={detail.subscriptions} columns={["product", "provider", "status", "currentPeriodStart", "currentPeriodEnd"]} />
+        <RecordTable language={language} title={t.subscriptions} icon={<CreditCard className="h-4 w-4 text-violet-300" />} rows={detail.subscriptions} columns={["product", "provider", "status", "duration", "currentPeriodStart", "currentPeriodEnd"]} />
         {detail.webhookEvents.length > 0 && <RecordTable language={language} title={t.webhooks} icon={<CalendarClock className="h-4 w-4 text-amber-300" />} rows={detail.webhookEvents} columns={["provider", "eventType", "status", "receivedAt"]} />}
         <RecordTable language={language} title={t.audit} icon={<History className="h-4 w-4 text-sky-300" />} rows={detail.audit} columns={["action", "actorDiscordUserId", "reason", "createdAt"]} />
       </div>
@@ -96,9 +96,28 @@ function Badge({ label, tone }: { label: string; tone: "emerald" | "amber" | "vi
 
 function RecordTable({ language, title, icon, rows, columns }: { language: Language; title: string; icon: React.ReactNode; rows: Array<Record<string, unknown>>; columns: string[] }) {
   const t = text[language];
-  return <section className="overflow-hidden rounded-2xl border border-white/8 bg-[#11131a]"><div className="flex items-center gap-2 border-b border-white/8 px-5 py-4 font-bold text-white">{icon}{title}<span className="ml-auto text-xs font-normal text-slate-500">{rows.length}</span></div>{rows.length ? <div className="overflow-x-auto"><table className="w-full min-w-[600px] text-left text-xs"><thead className="bg-black/15 text-slate-500"><tr>{columns.map((column) => <th className="px-4 py-3 font-semibold" key={column}>{column}</th>)}</tr></thead><tbody className="divide-y divide-white/6">{rows.map((row, index) => <tr key={String(row.id ?? index)}>{columns.map((column) => {
+  function formatDuration(row: Record<string, unknown>) {
+    const months = Number(row.durationMonths);
+    const start = row.currentPeriodStart ? new Date(String(row.currentPeriodStart)) : null;
+    const end = row.currentPeriodEnd ? new Date(String(row.currentPeriodEnd)) : null;
+    const days = start && end && !Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime())
+      ? Math.max(0, Math.round((end.getTime() - start.getTime()) / 86_400_000))
+      : Number(row.metadata && typeof row.metadata === "object" ? (row.metadata as Record<string, unknown>).durationDays : NaN);
+    const monthLabel = months === 1
+      ? dashboardText(language, "1 mês", "1 month", "1 mes", "1 месяц", "1 miesiąc", "1 ay")
+      : months === 6
+        ? dashboardText(language, "6 meses", "6 months", "6 meses", "6 месяцев", "6 miesięcy", "6 ay")
+        : months === 12
+          ? dashboardText(language, "12 meses", "12 months", "12 meses", "12 месяцев", "12 miesięcy", "12 ay")
+          : null;
+    const dayLabel = Number.isFinite(days) && days > 0
+      ? `${days} ${dashboardText(language, "dias", "days", "días", "дней", "dni", "gün")}`
+      : null;
+    return [monthLabel, dayLabel].filter(Boolean).join(" · ") || t.unknown;
+  }
+  return <section className="overflow-hidden rounded-2xl border border-white/8 bg-[#11131a]"><div className="flex items-center gap-2 border-b border-white/8 px-5 py-4 font-bold text-white">{icon}{title}<span className="ml-auto text-xs font-normal text-slate-500">{rows.length}</span></div>{rows.length ? <div className="overflow-x-auto"><table className="w-full min-w-[600px] text-left text-xs"><thead className="bg-black/15 text-slate-500"><tr>{columns.map((column) => <th className="px-4 py-3 font-semibold" key={column}>{column === "duration" ? dashboardText(language, "Duração", "Duration", "Duración", "Срок", "Czas trwania", "Süre") : column}</th>)}</tr></thead><tbody className="divide-y divide-white/6">{rows.map((row, index) => <tr key={String(row.id ?? index)}>{columns.map((column) => {
     const isDate = column.endsWith("At") || column.endsWith("End") || column.endsWith("Start");
-    const value = isDate ? formatDate(row[column], language) : String(row[column] ?? t.unknown);
+    const value = column === "duration" ? formatDuration(row) : isDate ? formatDate(row[column], language) : String(row[column] ?? t.unknown);
     return <td className="max-w-[220px] truncate px-4 py-3 text-slate-300" title={value} key={column}>{value}</td>;
   })}</tr>)}</tbody></table></div> : <p className="p-5 text-sm text-slate-500">{t.empty}</p>}</section>;
 }

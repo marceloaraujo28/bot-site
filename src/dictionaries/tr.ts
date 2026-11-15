@@ -2,19 +2,29 @@
 export const dictionary = {
   "HomePage": {
     "title": "Albion Etkinlik Botu",
-    "description": "Albion Online'da split yağmalamanıza ve piyasa fiyatlarını kontrol etmenize yardımcı olacak bir bot.",
-    "subtitle": "Ganimet arkadaşlarınızla adil ve hızlı bir şekilde paylaştırın!",
+    "heroBadge": "Loncanız için eksiksiz bir araç seti",
+    "description": "Albion Online'da etkinlikler düzenleyin, savaşları takip edin ve pazar fiyatlarını kontrol edin.",
+    "subtitle": "Etkinlikler, Killboard ve lonca araçları tek bir yerde.",
     "addToDiscord": "Discord'a ekle",
     "makeDonation": "Bağış Yapın",
+    "exploreFeatures": "Özellikleri keşfet",
     "aboutBot": "Bot Hakkında",
+    "featuresEyebrow": "Albion loncaları için tasarlandı",
+    "featuresDescription": "Etkinliklerden geçmiş kayıtlarına kadar Discord'da loncanızı yönetmenizi sağlayan araçlar.",
     "splitLoot": "Ganimet Bölünmesi",
     "splitLootDescription": "Etkinlikler oluşturun, oyuncu katılımını takip edin ve her birinin katılım süresine göre ganimet paylaşımının simülasyonunu yapın; üstelik bunların hepsini hızlı ve adil bir şekilde yapın.",
     "marketPrice": "Piyasa Fiyatı",
     "marketPriceDescription": "Tüm sunucular için destek sunan Discord üzerinden oyun içi öğelerin fiyatlarını doğrudan kontrol edin.",
     "balanceManagement": "Bakiye Yönetimi",
     "balanceManagementDescription": "Etkinlikten sonra her oyuncuya olan borç tutarlarını takip edin, para yatırma ve çekme işlemlerini kaydedin ve loncanızın bakiyesini her zaman düzenli tutun.",
+    "killboard": "Killboard",
+    "killboardDescription": "Oyuncu, lonca ve ittifakların öldürme ve ölüm kayıtlarını takip edin; bildirimleri sunucu kanallarında düzenli görün.",
+    "dashboard": "Etkinlik Paneli",
+    "dashboardDescription": "Loncanızın son etkinliklerini, sürelerini, katılımcılarını ve kaydedilen değerlerini özel bir panelden inceleyin.",
     "multilingual": "Çok dilli",
-    "multilingualDescription": "Bot sizin dilinizi konuşuyor! Çoklu dil desteği dünyanın her yerinden oyuncuların işini kolaylaştırıyor."
+    "multilingualDescription": "Bot sizin dilinizi konuşuyor! Çoklu dil desteği dünyanın her yerinden oyuncuların işini kolaylaştırıyor.",
+    "languagesTitle": "Altı dilde kullanılabilir",
+    "languagesDescription": "Tercih ettiğiniz dilde kullanın."
   },
   "ContributionPage": {
     "titleInitial": "💜 Yardım et",

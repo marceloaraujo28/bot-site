@@ -2,5 +2,12 @@
 # The role instructions, approval gates and model-selection policy are defined
 # in ../AGENTS.md. The Tech Lead selects Luna or Terra when spawning a task.
 
+model = "gpt-5.6-terra"
+model_reasoning_effort = "medium"
+
 [features]
 multi_agent = true
+
+[agents]
+default_subagent_model = "gpt-5.6-luna"
+default_subagent_reasoning_effort = "high"

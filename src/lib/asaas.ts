@@ -18,6 +18,20 @@ function config() {
   return { environment, apiKey, url: environment === "sandbox" ? "https://api-sandbox.asaas.com/v3" : "https://api.asaas.com/v3" };
 }
 
+function addUtcMonths(value: Date, months: number) {
+  const result = new Date(value);
+  const day = result.getUTCDate();
+  result.setUTCDate(1);
+  result.setUTCMonth(result.getUTCMonth() + months);
+  const lastDayOfTargetMonth = new Date(Date.UTC(result.getUTCFullYear(), result.getUTCMonth() + 1, 0)).getUTCDate();
+  result.setUTCDate(Math.min(day, lastDayOfTargetMonth));
+  return result;
+}
+
+function utcTimestamp(value: Date) {
+  return value.toISOString().replace(/Z$/, "");
+}
+
 async function asaas(path: string, init: RequestInit = {}) {
   const { url, apiKey } = config();
   const response = await fetch(`${url}${path}`, { ...init, cache: "no-store", signal: AbortSignal.timeout(15000), headers: { "access_token": apiKey, "Content-Type": "application/json", "User-Agent": "AlbionEventBot/1.0", ...init.headers } });
@@ -171,7 +185,10 @@ export async function processAsaasEvent(event: Event) {
         await client.query("COMMIT");
         return;
       }
-      await client.query(`INSERT INTO "BillingSubscription" ("guildId", product, provider, status, "externalSubscriptionId", "currentPeriodStart", "currentPeriodEnd", "createdByDiscordUserId", metadata, "updatedAt") VALUES ($1,'BUNDLE','ASAAS','ACTIVE',$2,(NOW() AT TIME ZONE 'UTC'),(NOW() AT TIME ZONE 'UTC') + ($3 * INTERVAL '1 month'),$4,$5::jsonb,(NOW() AT TIME ZONE 'UTC'))`, [order.guildId, `payment:${order.id}`, order.durationMonths, order.discordUserId, JSON.stringify({ orderId: order.id, paymentId: payment.id })]);
+      const currentPeriodStart = new Date();
+      const currentPeriodEnd = addUtcMonths(currentPeriodStart, order.durationMonths);
+      const durationDays = Math.round((currentPeriodEnd.getTime() - currentPeriodStart.getTime()) / 86_400_000);
+      await client.query(`INSERT INTO "BillingSubscription" ("guildId", product, provider, status, "externalSubscriptionId", "currentPeriodStart", "currentPeriodEnd", "createdByDiscordUserId", metadata, "updatedAt") VALUES ($1,'BUNDLE','ASAAS','ACTIVE',$2,$3,$4,$5,$6::jsonb,$7)`, [order.guildId, `payment:${order.id}`, utcTimestamp(currentPeriodStart), utcTimestamp(currentPeriodEnd), order.discordUserId, JSON.stringify({ orderId: order.id, paymentId: payment.id, durationMonths: order.durationMonths, durationDays }), utcTimestamp(currentPeriodStart)]);
       await client.query(`UPDATE "BillingPaymentOrder" SET status = 'PAID', "providerPaymentId" = $2, "providerQrCodeId" = COALESCE("providerQrCodeId",$3), "paidAt" = NOW(), "updatedAt" = NOW() WHERE id = $1`, [order.id, payment.id, payment.pixQrCodeId ?? null]);
       await client.query(`INSERT INTO "AdminAuditLog" ("actorDiscordUserId", "targetGuildId", action, reason, "afterState") VALUES ('SYSTEM',$1,'ASAAS_ORDER_STATUS','PAID',$2::jsonb)`, [order.guildId, JSON.stringify({ orderId: order.id, paymentId: payment.id, status: 'PAID' })]);
     } else if (event.event === "PAYMENT_REFUNDED" || event.event === "PAYMENT_PARTIALLY_REFUNDED" || event.event.startsWith("PAYMENT_CHARGEBACK_")) {

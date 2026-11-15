@@ -51,7 +51,7 @@ export function TrialActivationButton({
       disabled={isActivating}
       onClick={activateTrial}
       className={compact
-        ? "rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-[#24203d] transition hover:bg-violet-100 disabled:cursor-wait disabled:opacity-70"
+        ? "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-[#24203d] transition hover:bg-violet-100 disabled:cursor-wait disabled:opacity-70"
         : "inline-flex items-center gap-2 rounded-xl bg-violet-500 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-violet-400 disabled:cursor-wait disabled:opacity-70"}
     >
       {isActivating ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}

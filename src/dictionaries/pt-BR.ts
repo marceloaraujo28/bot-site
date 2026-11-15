@@ -1,11 +1,15 @@
 export const ptBr = {
   HomePage: {
     title: "Albion Event Bot",
-    description: "Um bot para ajudar você a dividir loot e consultar preços do mercado em Albion Online.",
-    subtitle: "Divida o loot de forma justa e rápida com seus amigos!",
+    heroBadge: "Uma experiência completa para sua guilda",
+    description: "Organize eventos, acompanhe batalhas e consulte preços do mercado em Albion Online.",
+    subtitle: "Eventos, Killboard e ferramentas da guilda em um só lugar.",
     addToDiscord: "Adicionar ao Discord",
     makeDonation: "Fazer uma doação",
+    exploreFeatures: "Conheça os recursos",
     aboutBot: "Sobre o Bot",
+    featuresEyebrow: "Feito para guildas de Albion",
+    featuresDescription: "Organize sua guilda no Discord com ferramentas que acompanham cada etapa — do evento ao histórico.",
     splitLoot: "Loot Split",
     splitLootDescription:
       "Crie eventos, acompanhe a participação dos jogadores e simule a divisão de loot com base no tempo de participação de cada um — tudo de forma rápida e justa.",
@@ -15,9 +19,15 @@ export const ptBr = {
     balanceManagement: "Gerenciamento de saldos",
     balanceManagementDescription:
       "Controle os valores devidos a cada jogador após o evento, registre depósitos, saques e mantenha o saldo da guilda sempre organizado.",
+    killboard: "Killboard",
+    killboardDescription: "Acompanhe kills e mortes de jogadores, guildas e alianças, com notificações organizadas nos canais do seu servidor.",
+    dashboard: "Dashboard de eventos",
+    dashboardDescription: "Acompanhe eventos recentes, duração, participantes e valores registrados da sua guilda em um painel dedicado.",
     multilingual: "Multilíngue",
     multilingualDescription:
       "O bot fala a sua língua! Suporte a múltiplos idiomas para facilitar o uso por jogadores do mundo todo.",
+    languagesTitle: "Disponível em seis idiomas",
+    languagesDescription: "Escolha a experiência no seu idioma preferido.",
   },
   ContributionPage: {
     titleInitial: "💜 Ajude o",

@@ -4,12 +4,12 @@ const defaultLocale = "en-US";
 const langs = ["pt-BR", defaultLocale, "es-ES", "ru", "pl", "tr"] as const;
 
 export const LANGUAGE_OPTIONS = [
-  { value: "pt-BR", flag: "🇧🇷", label: "Português" },
-  { value: "en-US", flag: "🇺🇸", label: "English" },
-  { value: "es-ES", flag: "🇪🇸", label: "Español" },
-  { value: "ru", flag: "🇷🇺", label: "Русский" },
-  { value: "pl", flag: "🇵🇱", label: "Polski" },
-  { value: "tr", flag: "🇹🇷", label: "Türkçe" },
+  { value: "pt-BR", flagSrc: "/flags/br.svg", label: "Português" },
+  { value: "en-US", flagSrc: "/flags/us.svg", label: "English" },
+  { value: "es-ES", flagSrc: "/flags/es.svg", label: "Español" },
+  { value: "ru", flagSrc: "/flags/ru.svg", label: "Русский" },
+  { value: "pl", flagSrc: "/flags/pl.svg", label: "Polski" },
+  { value: "tr", flagSrc: "/flags/tr.svg", label: "Türkçe" },
 ] as const;
 
 const locales = langs as unknown as string[];

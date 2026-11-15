@@ -10,9 +10,10 @@ import { useState } from "react";
 import { TrialActivationButton } from "@/components/dashboard/trial-activation-button";
 import { Locale } from "@/config/i18n.config";
 import { dashboardText } from "./messages";
+import { KillboardRegionStatus } from "./killboard-region-status";
 
 const FREE_EVENT_LIMIT = 3;
-const FREE_KILLBOARD_LIMIT = 15;
+const FREE_KILLBOARD_LIMIT = 30;
 
 function formatDate(value: string, language: Locale) {
   return new Intl.DateTimeFormat(language, {
@@ -35,7 +36,7 @@ export function GuildOverviewContent() {
     : billing.plan === "FREE"
       ? t("Gratuito", "Free", "Gratis", "Бесплатно", "Darmowy", "Ücretsiz")
       : "Premium";
-  const isPremium = billing.plan !== "FREE";
+  const isPremium = billing.plan !== "FREE" || billing.features.includes("EVENTS") || billing.features.includes("KILLBOARD");
 
   return (
     <>
@@ -70,6 +71,8 @@ export function GuildOverviewContent() {
           accent="amber"
         />
       </div>
+
+      <KillboardRegionStatus guildId={guild.id} language={language} />
 
       <section className="mt-8 rounded-3xl border border-white/10 bg-white/[0.025] p-6 sm:p-7">
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -115,7 +118,7 @@ export function GuildOverviewContent() {
         )}
       </section>
 
-      <section className="relative mt-8 overflow-hidden rounded-3xl border border-violet-300/20 bg-[#131526] p-7 shadow-2xl sm:p-9">
+      {!isPremium && <section className="relative mt-8 overflow-hidden rounded-3xl border border-violet-300/20 bg-[#131526] p-7 shadow-2xl sm:p-9">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(137,92,246,0.25),transparent_30%),radial-gradient(circle_at_20%_90%,rgba(245,158,11,0.18),transparent_35%)]" />
         <div className="relative max-w-2xl">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-300">
@@ -173,7 +176,7 @@ export function GuildOverviewContent() {
             </Link>
           </div>
         </div>
-      </section>
+      </section>}
     </>
   );
 }
