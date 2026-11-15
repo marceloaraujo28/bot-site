@@ -29,9 +29,6 @@ export default function CreateEvent({ params }: { params: Promise<{ lang: Locale
         <p>
           <strong>{t.docsCreateEvent.embedFields.sellerTax}</strong> 0%
         </p>
-        <p>
-          <strong>{t.docsCreateEvent.embedFields.expiration}</strong> {t.docsCreateEvent.embedFields.expirationValue}
-        </p>
       </div>
 
       <p>
@@ -58,12 +55,6 @@ export default function CreateEvent({ params }: { params: Promise<{ lang: Locale
           </ul>
         </li>
       </ul>
-
-      <p>
-        {t.docsCreateEvent.expirationDescInitital}{" "}
-        <strong className="text-white">{t.docsCreateEvent.expirationDescStrong}</strong>
-        {t.docsCreateEvent.expirationDescFinal}
-      </p>
 
       <p>
         {t.docsCreateEvent.eventDescriptionInitial}{" "}

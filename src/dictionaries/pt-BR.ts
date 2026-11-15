@@ -1,11 +1,15 @@
 export const ptBr = {
   HomePage: {
     title: "Albion Event Bot",
-    description: "Um bot para ajudar você a dividir loot e consultar preços do mercado em Albion Online.",
-    subtitle: "Divida o loot de forma justa e rápida com seus amigos!",
+    heroBadge: "Uma experiência completa para sua guilda",
+    description: "Organize eventos, acompanhe batalhas e consulte preços do mercado em Albion Online.",
+    subtitle: "Eventos, Killboard e ferramentas da guilda em um só lugar.",
     addToDiscord: "Adicionar ao Discord",
     makeDonation: "Fazer uma doação",
+    exploreFeatures: "Conheça os recursos",
     aboutBot: "Sobre o Bot",
+    featuresEyebrow: "Feito para guildas de Albion",
+    featuresDescription: "Organize sua guilda no Discord com ferramentas que acompanham cada etapa — do evento ao histórico.",
     splitLoot: "Loot Split",
     splitLootDescription:
       "Crie eventos, acompanhe a participação dos jogadores e simule a divisão de loot com base no tempo de participação de cada um — tudo de forma rápida e justa.",
@@ -15,9 +19,15 @@ export const ptBr = {
     balanceManagement: "Gerenciamento de saldos",
     balanceManagementDescription:
       "Controle os valores devidos a cada jogador após o evento, registre depósitos, saques e mantenha o saldo da guilda sempre organizado.",
+    killboard: "Killboard",
+    killboardDescription: "Acompanhe kills e mortes de jogadores, guildas e alianças, com notificações organizadas nos canais do seu servidor.",
+    dashboard: "Dashboard de eventos",
+    dashboardDescription: "Acompanhe eventos recentes, duração, participantes e valores registrados da sua guilda em um painel dedicado.",
     multilingual: "Multilíngue",
     multilingualDescription:
       "O bot fala a sua língua! Suporte a múltiplos idiomas para facilitar o uso por jogadores do mundo todo.",
+    languagesTitle: "Disponível em seis idiomas",
+    languagesDescription: "Escolha a experiência no seu idioma preferido.",
   },
   ContributionPage: {
     titleInitial: "💜 Ajude o",
@@ -40,6 +50,7 @@ export const ptBr = {
     instalationText: "Instalação Bot",
     setupText: "Setup",
     channelsText: "Canais",
+    killboardText: "Killboard",
     howToUseText: "Como usar",
     createEventText: "Criar evento",
     participateEventText: "Participar Evento",
@@ -109,6 +120,22 @@ export const ptBr = {
     ChannelCard1Desc: "Categoria onde o bot cria as salas de voz para eventos em andamento.",
     ChannelCard2Title: "📦 Eventos Finalizados",
     ChannelCard2Desc: "Categoria onde as salas de eventos são movidas após o encerramento.",
+  },
+  docsKillboard: {
+    title: "Killboard",
+    intro: "O Killboard acompanha eventos de combate e publica notificações nos canais configurados para os nomes rastreados.",
+    setupTitle: "Configuração",
+    setup: "Use /killboard-setup e informe o tipo e o nome inicial do tracker. O comando cria a categoria killboard, com um canal de kills e outro de deaths, e ativa esse tracker nos dois canais. Apenas o dono do servidor pode administrar o Killboard.",
+    channelsTitle: "Canais de kills e deaths",
+    channels: "O canal kill recebe eventos em que o nome rastreado aparece como atacante (killer). O canal death recebe eventos em que aparece como vítima (victim). Os comandos para adicionar trackers devem ser executados dentro do canal de Killboard que receberá as notificações.",
+    trackersTitle: "Trackers",
+    trackers: "Use /killboard-player, /killboard-guild ou /killboard-alliance para adicionar, no canal atual, um jogador, guild ou aliança pelo nome. O Killboard compara nomes sem diferenciar maiúsculas de minúsculas e normaliza espaços; não é necessário fornecer IDs.",
+    regionsTitle: "Regiões",
+    regions: "A coleta consulta as regiões America, Europe e Asia. Não há uma opção de configuração para filtrar por região: trackers ativos podem receber correspondências de qualquer uma delas.",
+    removeTitle: "Remover trackers",
+    remove: "Use /killboard-remove no canal configurado e escolha o tipo (player, guild ou alliance). O comando mostra os trackers daquele tipo ativos no canal para você selecionar qual remover. A remoção vale para o canal atual.",
+    removeAllTitle: "Remover todo o Killboard",
+    removeAll: "Use /killboard-removeall para remover as configurações de Killboard do servidor, seus canais e categorias associados e seus trackers. Essa ação é administrada pelo dono do servidor.",
   },
   docsBalanceChannel: {
     title: "💰 Gerenciar Saldo",
@@ -392,6 +419,7 @@ export const ptBr = {
   navBar: {
     home: "Home",
     docs: "Documentação",
+    dashboard: "Painel",
     support: "Suporte",
     contribution: "Fazer Doação",
     terms: "Termos de Serviço",

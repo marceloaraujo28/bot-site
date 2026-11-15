@@ -20,7 +20,7 @@ export default function Language({ params }: { params: Promise<{ lang: Locale }>
           </p>
           <p>
             <strong>{t.docsLanguage.requirementsStrong}</strong> {t.docsLanguage.requirementsText}{" "}
-            <code className="bg-gray-800 px-2 py-1 rounded text-sm">Administrador</code>{" "}
+            <code className="bg-gray-800 px-2 py-1 rounded text-sm">{t.docsInstalation.warning.textStrong}</code>{" "}
             {t.docsLanguage.requirementsTextFinal}
           </p>
         </div>
