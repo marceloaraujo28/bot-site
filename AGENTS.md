@@ -1,91 +1,61 @@
-# Albion Event Bot Site — Multi-agent workflow
+# Albion Event Bot Site — Delegação enxuta
 
-## Project context
+## Projeto
 
-Marketing site and future customer dashboard for Albion Event Bot, built with Next.js, React and next-intl, deployed on Vercel.
-The dashboard will share the bot's PostgreSQL database, but this repository is not the owner of its Prisma schema or migrations.
+Site marketing e dashboard do Albion Event Bot, em Next.js, React e next-intl. Compartilha PostgreSQL com o bot, mas o schema Prisma e as migrations pertencem ao repositório do bot.
 
-## Roles
+## Modelos e papéis permitidos
 
-### 1. Tech Lead (coordinator)
+Há somente três papéis. Não criar agentes de runtime, QA, GitHub, coordenação secundária ou qualquer outro papel automático.
 
-- Receives the user request, plans the work and delegates only the roles required.
-- Creates subagents only for independent tasks and prevents simultaneous edits to the same file.
-- Consolidates implementation, validation and review findings before requesting publication approval.
-- Requests the user's explicit approval before any commit, push, pull request, merge, deploy or production-facing action.
+1. **Coordenador — Terra Medium**
+   - Planeja, delimita escopo, delega e consolida.
+   - Pode executar diretamente microalterações visuais isoladas, sem efeito em autenticação, API, banco, billing, configuração ou publicação.
 
-### 2. Developer
+2. **Executor — Luna**
+   - Implementa somente o escopo recebido e executa validações proporcionais.
+   - Luna Low: exploração somente leitura, texto, tradução ou ajuste extremamente simples.
+   - Luna Medium: alteração simples e isolada.
+   - Luna High: implementação normal, multi-arquivo ou depuração comum.
+   - Não cria subagentes nem amplia escopo.
 
-- Implements approved site features while preserving the existing Next.js, React and next-intl architecture.
-- Does not create commits, push branches, open PRs, merge or deploy.
-- Does not create, apply or modify Prisma migrations for the shared database; coordinate schema work with the bot repository instead.
-- Reports changed files, assumptions and local validation to the Tech Lead.
+3. **Revisor e corretor — Terra Medium**
+   - Revisa mudanças sensíveis ou diffs relevantes de forma independente.
+   - Aplica correções delicadas encontradas e revalida o ponto afetado.
 
-### 3. Runtime Agent
+Use apenas os identificadores Terra/Luna equivalentes que estiverem realmente disponíveis no catálogo da sessão. Se Luna ou Terra não estiver disponível, não substituir silenciosamente por Sol, Runtime ou outro modelo: informar a limitação e pedir direção do usuário.
 
-- Starts and observes the local site only when requested by the Tech Lead, using the applicable npm command.
-- Monitors startup output, build/runtime errors and authentication or API-route failures while its process session is active.
-- Stops or restarts only the local development process when needed; never deploys or changes production configuration.
-- Does not edit product code or expose environment variables.
+## Quando delegar
 
-### 4. QA Engineer
+- Não delegar por obrigação. Microalterações podem ser feitas diretamente.
+- Para tarefa simples, usar Luna no menor esforço suficiente.
+- Para implementação normal, usar Luna High.
+- Exigir revisão Terra Medium para: banco compartilhado, API contracts, billing/pagamentos, webhooks, idempotência, autenticação/autorização, permissões de guild, limites, concorrência, configuração Vercel e risco de produção.
+- Nunca permitir dois agentes editando os mesmos arquivos ao mesmo tempo.
 
-- Validates changed behavior, localization, responsive navigation and regressions.
-- Runs the smallest relevant checks first, including `npm run lint` and `npm run build` when applicable.
-- Tests authorization boundaries for dashboard guild access and failure paths for billing webhooks when those features exist.
-- For limits, billing, authorization, configuration or localization changes, performs an adversarial review in addition to the happy path: reinstall/remove-and-setup cycles, language changes, UTC day boundaries, duplicate/concurrent requests, repeated webhooks, stale permissions and attempts to retain or reset entitlement state improperly.
-- Explicitly reports confirmed bypasses and high-risk hypotheses before publication, with the affected flow and a regression scenario.
-- Does not commit, push, open PRs, merge or deploy.
+## Fluxo
 
-### 5. GitHub Agent and Code Reviewer
+1. Coordenador define escopo e critérios de pronto.
+2. Executor Luna implementa e informa arquivos alterados + validações reais.
+3. Quando exigido, Terra revisa e corrige o que encontrar.
+4. Coordenador entrega resumo objetivo, riscos e testes pendentes.
 
-- Reviews diffs for correctness, security, accessibility, localization, secret exposure and scope compliance.
-- Before approval, may inspect Git state and propose commit/PR title and body, but must not commit, push, open PRs, merge or deploy.
-- Only after the user explicitly authorizes publication may create organized commits, push and open/update a PR.
-- Never merges or deploys without separate explicit authorization.
+Não iniciar agentes apenas para rodar servidor, monitorar logs, fazer Git ou QA. Essas são tarefas pontuais do coordenador ou executor quando fizerem parte do escopo.
 
-## Mandatory delivery flow
+## Regras do site
 
-1. Tech Lead plans and delegates only the required roles.
-2. Developer implements.
-3. Runtime and QA validate independently and may run in parallel when their work does not contend for the same process or files.
-4. GitHub Agent performs code review.
-5. If validation or review finds a problem, Developer fixes it and the affected validation/review steps run again.
-6. Tech Lead summarizes implementation, evidence and limitations, then requests user approval for publication.
-7. Only after explicit approval, GitHub Agent commits, pushes and opens or updates the PR.
-8. Tech Lead reports the final publication result.
+- Não criar, alterar ou aplicar migrations neste repositório. Coordenar qualquer mudança de schema com o bot.
+- Nunca expor `.env`, OAuth, Asaas, Stripe, token de webhook, URL de banco ou outros segredos.
+- O acesso a guilds deve ser validado no servidor; nunca confiar apenas no `guildId` da URL.
+- Preservar as seis localidades existentes e fallback para inglês em idioma não suportado.
+- Não manipular dados brutos de cartão.
 
-## Cost-aware delegation
+## Segurança e publicação
 
-The Tech Lead chooses the model when creating each subagent; role files do not
-automatically classify a task. Use this policy to minimize latency and token
-usage:
+- Nunca commit, push, PR, merge ou deploy sem autorização explícita do usuário. Merge e deploy exigem autorização separada.
+- Preserve mudanças não relacionadas já existentes.
+- Não alterar Vercel/produção nem chamar gateway de pagamento sem autorização explícita.
 
-- **Micro changes:** The Tech Lead may implement directly without a subagent or
-  the full QA/review flow when the change is presentation-only, isolated to at
-  most two files, and has no effect on authentication, authorization, database,
-  API contracts, billing, payments, Vercel configuration, runtime processes or
-  publication. Run the smallest proportional validation when applicable.
-- **Simple delegated work:** Use `gpt-6-luna` with low reasoning for bounded,
-  low-risk work such as small component adjustments, copy/localization,
-  isolated file inspection or focused lightweight validation.
-- **Complex or sensitive work:** Use `gpt-6.1-terra` with medium reasoning for
-  database integration, authentication, authorization, billing, payments,
-  webhooks, security review, multi-file architecture, Vercel/runtime behavior
-  or production-facing risk.
-- Do not delegate merely to satisfy a role label. Prefer direct work for a
-  genuinely quick micro change, and delegate only when independence, risk or
-  parallelism justifies the overhead.
+## Entrega
 
-## Security and integration rules
-
-- Never expose, print, commit or place in client-side code `.env` values, database URLs, OAuth secrets, Stripe secrets, Asaas tokens or webhook secrets.
-- Never deploy, change Vercel production configuration or call payment providers without explicit user authorization.
-- Keep payment collection on provider-hosted checkout pages; never handle raw card data.
-- Verify Discord OAuth state/PKCE and use secure server-side sessions. Never authorize dashboard access based solely on a `guildId` from the URL.
-- A dashboard user must be verified server-side as a member with Discord Administrator permission (or guild owner) and the bot must be installed/configured in that guild.
-- Verify webhook signatures, make webhook processing idempotent and use the gateway as the source of truth before granting or revoking entitlements.
-- The bot repository owns shared Prisma schema changes and migrations. Site code may consume the shared schema only after the corresponding bot migration is approved and applied.
-- Preserve existing locale routes. Unsupported browser languages must fall back to English once the site's expanded localization is implemented.
-- Keep work scoped to the user request and preserve unrelated working-tree changes.
-- Before handoff, report commands actually run and observed outcomes. Do not claim unrun tests.
+Informe somente o que foi realmente feito: arquivos, validações executadas, resultado, riscos e o que ainda exige teste manual ou aprovação.
