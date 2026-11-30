@@ -1,7 +1,7 @@
 import "server-only";
 
 import { databasePool } from "@/lib/database";
-import { getDashboardBillingState, lockGuildBilling, type BillingPlan } from "@/lib/billing";
+import { getDashboardBillingState, hasActivePremium, lockGuildBilling, type BillingPlan } from "@/lib/billing";
 import { randomUUID } from "crypto";
 
 export const ADMIN_PRODUCTS = ["EVENTS_MARKET", "KILLBOARD", "BUNDLE"] as const;
@@ -75,21 +75,190 @@ export async function getAdminOverview() {
   };
 }
 
-export async function getAdminSales() {
+export type AdminSaleFilter = "all" | "paid" | "pending" | "review" | "refunded" | "expired";
+
+export type AdminSaleOrder = {
+  id: string;
+  guildId: string;
+  guildName: string | null;
+  amountCents: number;
+  durationMonths: number;
+  paymentMethod: string;
+  status: string;
+  reviewState: string | null;
+  reviewReason: string | null;
+  providerPaymentId: string | null;
+  invoiceNumber: string | null;
+  providerPaymentAdminUrl: string | null;
+  subscriptionId: number | null;
+  providerSubscriptionId: string | null;
+  subscriptionStatus: string | null;
+  cancelAtPeriodEnd: boolean | null;
+  providerQrCodeId: string | null;
+  environment: string;
+  createdAt: Date;
+  expiresAt: Date;
+  providerExpiresAt: Date | null;
+  paidAt: Date | null;
+  refundedCents: string;
+  netCents: string;
+  receivedAmountKnown: boolean;
+  hasAmountMismatchEvidence: boolean;
+};
+
+const ADMIN_SALE_FILTERS: Record<AdminSaleFilter, string> = {
+  all: "TRUE",
+  paid: `p.status = 'PAID' AND p."reviewState" IS DISTINCT FROM 'OPEN'`,
+  pending: `p.status IN ('CREATING','PENDING','UNCERTAIN') AND p."reviewState" IS DISTINCT FROM 'OPEN'`,
+  review: `(p.status IN ('REVIEW','DISPUTED') OR p."reviewState" = 'OPEN')`,
+  refunded: `p.status IN ('REFUNDED','PARTIALLY_REFUNDED')`,
+  expired: `p.status = 'EXPIRED'`,
+};
+
+const ADMIN_SALE_RECEIVED_PREDICATE = `(p."paidAt" IS NOT NULL OR p.status IN ('PAID','REFUNDED','PARTIALLY_REFUNDED','DISPUTED'))`;
+const ADMIN_SALE_HAS_AMOUNT_MISMATCH_EVIDENCE = `EXISTS (SELECT 1 FROM "BillingPaymentTimelineEntry" evidence WHERE evidence."paymentOrderId" = p.id AND evidence.reason = 'AMOUNT_MISMATCH')`;
+const ADMIN_SALE_ACCOUNTABLE_RECEIPT_PREDICATE = `(${ADMIN_SALE_RECEIVED_PREDICATE} AND NOT ${ADMIN_SALE_HAS_AMOUNT_MISMATCH_EVIDENCE})`;
+function configuredAsaasEnvironment() {
+  const environment = process.env.ASAAS_ENVIRONMENT;
+  if (environment !== "sandbox" && environment !== "production") throw new Error("Asaas environment unavailable");
+  return environment;
+}
+
+function asaasPaymentAdminUrl(environment: string, paymentMethod: string, invoiceNumber: unknown) {
+  if (paymentMethod !== "CREDIT_CARD" || (environment !== "sandbox" && environment !== "production") ||
+    typeof invoiceNumber !== "string" || !/^[0-9]{1,32}$/.test(invoiceNumber)) return null;
+  const origin = environment === "sandbox" ? "https://sandbox.asaas.com" : "https://www.asaas.com";
+  return `${origin}/payment/show/${invoiceNumber}`;
+}
+
+function withAsaasPaymentAdminUrl<T extends { environment: string; paymentMethod: string; invoiceNumber: unknown }>(order: T) {
+  return { ...order, providerPaymentAdminUrl: asaasPaymentAdminUrl(order.environment, order.paymentMethod, order.invoiceNumber) };
+}
+
+export async function getAdminSales(filter: AdminSaleFilter = "all") {
+  const environment = configuredAsaasEnvironment();
+  const safeFilter = Object.hasOwn(ADMIN_SALE_FILTERS, filter) ? filter : "all";
+  const listPredicate = ADMIN_SALE_FILTERS[safeFilter];
   const [summary, orders] = await Promise.all([
-    databasePool.query<{ grossCents: string; paidCount: string; pendingCount: string; reviewCount: string; refundedCount: string }>(
-      `SELECT COALESCE(SUM("amountCents") FILTER (WHERE "paidAt" IS NOT NULL), 0) AS "grossCents",
-        COUNT(*) FILTER (WHERE "paidAt" IS NOT NULL) AS "paidCount",
-        COUNT(*) FILTER (WHERE status IN ('CREATING','PENDING','UNCERTAIN')) AS "pendingCount",
-        COUNT(*) FILTER (WHERE status IN ('REVIEW','DISPUTED')) AS "reviewCount",
-        COUNT(*) FILTER (WHERE status IN ('REFUNDED','PARTIALLY_REFUNDED')) AS "refundedCount"
-       FROM "BillingPaymentOrder" WHERE provider = 'ASAAS' AND environment = $1`, [process.env.ASAAS_ENVIRONMENT === 'production' ? 'production' : 'sandbox']),
-    databasePool.query<{ id: string; guildId: string; guildName: string | null; amountCents: number; durationMonths: number; status: string; environment: string; createdAt: Date; paidAt: Date | null }>(
-      `SELECT p.id, p."guildId", g."guildName", p."amountCents", p."durationMonths", p.status, p.environment, p."createdAt", p."paidAt"
-       FROM "BillingPaymentOrder" p LEFT JOIN "Guilds" g ON g."guildID" = p."guildId"
-       WHERE p.provider = 'ASAAS' AND p.environment = $1 ORDER BY p."createdAt" DESC LIMIT 100`, [process.env.ASAAS_ENVIRONMENT === 'production' ? 'production' : 'sandbox']),
+    databasePool.query<{ grossCents: string; refundedCents: string; netCents: string; paidCount: string; unaccountableCount: string; pendingCount: string; reviewCount: string; refundedCount: string; expiredCount: string }>(
+      `WITH refunds AS (
+         SELECT "paymentOrderId", SUM("amountCents") FILTER (WHERE status = 'DONE') AS "refundedCents"
+         FROM "BillingPaymentRefund" GROUP BY "paymentOrderId"
+       )
+       SELECT COALESCE(SUM(p."amountCents") FILTER (WHERE ${ADMIN_SALE_ACCOUNTABLE_RECEIPT_PREDICATE}), 0)::text AS "grossCents",
+         COALESCE(SUM(COALESCE(r."refundedCents",0)) FILTER (WHERE ${ADMIN_SALE_ACCOUNTABLE_RECEIPT_PREDICATE}), 0)::text AS "refundedCents",
+         COALESCE(SUM(p."amountCents" - COALESCE(r."refundedCents",0)) FILTER (WHERE ${ADMIN_SALE_ACCOUNTABLE_RECEIPT_PREDICATE}), 0)::text AS "netCents",
+         COUNT(*) FILTER (WHERE ${ADMIN_SALE_ACCOUNTABLE_RECEIPT_PREDICATE}) AS "paidCount",
+         COUNT(*) FILTER (WHERE ${ADMIN_SALE_RECEIVED_PREDICATE} AND ${ADMIN_SALE_HAS_AMOUNT_MISMATCH_EVIDENCE}) AS "unaccountableCount",
+         COUNT(*) FILTER (WHERE p.status IN ('CREATING','PENDING','UNCERTAIN')) AS "pendingCount",
+         COUNT(*) FILTER (WHERE p.status IN ('REVIEW','DISPUTED') OR p."reviewState" = 'OPEN') AS "reviewCount",
+         COUNT(*) FILTER (WHERE p.status IN ('REFUNDED','PARTIALLY_REFUNDED')) AS "refundedCount",
+         COUNT(*) FILTER (WHERE p.status = 'EXPIRED') AS "expiredCount"
+       FROM "BillingPaymentOrder" p LEFT JOIN refunds r ON r."paymentOrderId" = p.id
+       WHERE p.provider = 'ASAAS' AND p.environment = $1`, [environment]),
+    databasePool.query<AdminSaleOrder>(
+      `WITH refunds AS (
+         SELECT "paymentOrderId", SUM("amountCents") FILTER (WHERE status = 'DONE') AS "refundedCents"
+         FROM "BillingPaymentRefund" GROUP BY "paymentOrderId"
+       )
+       SELECT p.id, p."guildId", g."guildName", p."amountCents", p."durationMonths", p."paymentMethod"::text AS "paymentMethod", p.status,
+         p."reviewState"::text AS "reviewState", p."reviewReason"::text AS "reviewReason",
+         p."providerPaymentId", p."invoiceNumber", p."providerQrCodeId", p.environment, p."createdAt", p."expiresAt",
+         p."subscriptionId", s."externalSubscriptionId" AS "providerSubscriptionId", s.status::text AS "subscriptionStatus", s."cancelAtPeriodEnd",
+         p."providerExpiresAt", p."paidAt", COALESCE(r."refundedCents",0)::text AS "refundedCents",
+         CASE WHEN ${ADMIN_SALE_ACCOUNTABLE_RECEIPT_PREDICATE} THEN (p."amountCents" - COALESCE(r."refundedCents",0))::text ELSE '0' END AS "netCents",
+         (${ADMIN_SALE_RECEIVED_PREDICATE} AND NOT ${ADMIN_SALE_HAS_AMOUNT_MISMATCH_EVIDENCE}) AS "receivedAmountKnown",
+         (${ADMIN_SALE_HAS_AMOUNT_MISMATCH_EVIDENCE}) AS "hasAmountMismatchEvidence"
+       FROM "BillingPaymentOrder" p
+       LEFT JOIN "Guilds" g ON g."guildID" = p."guildId"
+       LEFT JOIN "BillingSubscription" s ON s.id = p."subscriptionId"
+       LEFT JOIN refunds r ON r."paymentOrderId" = p.id
+       WHERE p.provider = 'ASAAS' AND p.environment = $1 AND ${listPredicate}
+       ORDER BY p."createdAt" DESC, p.id DESC LIMIT 100`, [environment]),
   ]);
-  return { environment: process.env.ASAAS_ENVIRONMENT === 'production' ? 'production' : 'sandbox', totals: summary.rows[0], orders: orders.rows };
+  return { totals: summary.rows[0], orders: orders.rows.map(withAsaasPaymentAdminUrl), filter: safeFilter };
+}
+
+export async function getAdminSaleDetail(orderId: string) {
+  const environment = configuredAsaasEnvironment();
+  const order = await databasePool.query(
+    `WITH refunds AS (
+       SELECT "paymentOrderId", COALESCE(SUM("amountCents") FILTER (WHERE status = 'DONE'),0)::text AS "refundedCents"
+       FROM "BillingPaymentRefund" WHERE "paymentOrderId" = $1 GROUP BY "paymentOrderId"
+     )
+     SELECT p.id, p."guildId", g."guildName", p."durationMonths", p."amountCents",
+       p.currency, p.provider, p."paymentMethod"::text AS "paymentMethod", p."providerCheckoutId", p.environment, p.status, p."providerQrCodeId", p."providerPaymentId", p."invoiceNumber",
+       p."expiresAt", p."providerExpiresAt", p."providerConfirmedAt", p."paidAt", p."subscriptionId",
+       s."externalSubscriptionId" AS "providerSubscriptionId", s.status::text AS "subscriptionStatus", s."cancelAtPeriodEnd", s."currentPeriodEnd" AT TIME ZONE 'UTC' AS "subscriptionPeriodEnd",
+       (s.metadata->>'recurring' = 'true') AS "isRecurringSubscription", s.metadata->>'state' AS "subscriptionState",
+       p."reviewState"::text AS "reviewState", p."reviewReason"::text AS "reviewReason", p."reviewNotes",
+       p."reviewedAt", p."reviewedBy", p."createdAt", p."updatedAt",
+       COALESCE(r."refundedCents",'0') AS "refundedCents",
+       CASE WHEN ${ADMIN_SALE_ACCOUNTABLE_RECEIPT_PREDICATE} THEN (p."amountCents"::bigint - COALESCE(r."refundedCents",'0')::bigint)::text ELSE '0' END AS "netCents",
+       (${ADMIN_SALE_RECEIVED_PREDICATE} AND NOT ${ADMIN_SALE_HAS_AMOUNT_MISMATCH_EVIDENCE}) AS "receivedAmountKnown",
+       (${ADMIN_SALE_HAS_AMOUNT_MISMATCH_EVIDENCE}) AS "hasAmountMismatchEvidence",
+       EXISTS (
+         SELECT 1 FROM "BillingPaymentRefund" external_refund
+         WHERE external_refund."paymentOrderId" = p.id
+           AND external_refund.status = 'DONE'
+           AND external_refund."providerRefundId" IS NULL
+           AND external_refund."providerPaymentId" = p."providerPaymentId"
+           AND external_refund."amountCents" = p."amountCents"
+           AND external_refund."idempotencyKey" LIKE 'asaas-refund-no-id-v1:%'
+           AND external_refund.reason = 'Asaas full refund confirmed without a refund ID'
+           AND external_refund."completedAt" IS NOT NULL
+       ) AS "hasExternalFullRefundWithoutId"
+     FROM "BillingPaymentOrder" p LEFT JOIN "Guilds" g ON g."guildID" = p."guildId"
+     LEFT JOIN "BillingSubscription" s ON s.id = p."subscriptionId"
+     LEFT JOIN refunds r ON r."paymentOrderId" = p.id
+     WHERE p.id = $1 AND p.provider = 'ASAAS' AND p.environment = $2`, [orderId, environment],
+  );
+  if (!order.rowCount) return null;
+
+  const [timeline, audit, refunds] = await Promise.all([
+    databasePool.query(
+      `SELECT ('timeline:' || t.id::text) AS key, 'timeline' AS source,
+         COALESCE(t."occurredAt", t."recordedAt") AS "occurredAt", t.type::text AS kind,
+         t."fromStatus", t."toStatus", t."providerEventType", t.reason, t."actorDiscordUserId",
+         t."webhookEventId", t."refundId", w.status::text AS "webhookStatus",
+         w."externalEventId", w."providerPaymentId", w."providerQrCodeId", w."receivedAt" AT TIME ZONE 'UTC' AS "receivedAt"
+       FROM "BillingPaymentTimelineEntry" t
+       LEFT JOIN "BillingWebhookEvent" w ON w.id = t."webhookEventId" AND w."paymentOrderId" = t."paymentOrderId"
+       WHERE t."paymentOrderId" = $1
+       UNION ALL
+       SELECT ('webhook:' || w.id::text) AS key, 'webhook' AS source,
+         COALESCE(w."providerEventAt", w."processedAt" AT TIME ZONE 'UTC', w."receivedAt" AT TIME ZONE 'UTC') AS "occurredAt",
+         'WEBHOOK' AS kind, NULL::text AS "fromStatus", NULL::text AS "toStatus",
+         w."providerEventType", NULL::text AS reason, NULL::text AS "actorDiscordUserId",
+         w.id AS "webhookEventId", NULL::int AS "refundId", w.status::text AS "webhookStatus",
+         w."externalEventId", w."providerPaymentId", w."providerQrCodeId", w."receivedAt" AT TIME ZONE 'UTC' AS "receivedAt"
+       FROM "BillingWebhookEvent" w
+       WHERE w."paymentOrderId" = $1 AND NOT EXISTS (
+         SELECT 1 FROM "BillingPaymentTimelineEntry" t WHERE t."paymentOrderId" = $1 AND t."webhookEventId" = w.id
+       )
+       ORDER BY "occurredAt" DESC NULLS LAST LIMIT 100`, [orderId],
+    ),
+    databasePool.query(
+      `SELECT id, action, reason, "actorDiscordUserId", "createdAt" AT TIME ZONE 'UTC' AS "createdAt",
+         "afterState"->>'webhookEventId' AS "webhookEventId", "afterState"->>'externalEventId' AS "externalEventId"
+       FROM "AdminAuditLog"
+       WHERE "targetGuildId" = $2 AND (
+         "beforeState"->>'orderId' = $1 OR "afterState"->>'orderId' = $1 OR metadata->>'orderId' = $1 OR
+         "beforeState"->>'paymentOrderId' = $1 OR "afterState"->>'paymentOrderId' = $1 OR metadata->>'paymentOrderId' = $1
+       )
+       ORDER BY "createdAt" DESC LIMIT 100`, [orderId, order.rows[0].guildId],
+    ),
+    databasePool.query(
+      `SELECT id, "amountCents", currency, status::text AS status, "providerRefundId", reason,
+         "requestedByDiscordUserId", "requestedAt", "processedAt", "completedAt", "failedAt"
+       FROM "BillingPaymentRefund" WHERE "paymentOrderId" = $1 ORDER BY "requestedAt" DESC, id DESC`, [orderId],
+    ),
+  ]);
+  const entries = [
+    ...timeline.rows,
+    ...audit.rows.map((entry) => ({ ...entry, key: `audit:${entry.id}`, source: "audit", occurredAt: entry.createdAt, kind: entry.action })),
+  ].sort((left, right) => new Date(right.occurredAt).getTime() - new Date(left.occurredAt).getTime()).slice(0, 150);
+  return { order: withAsaasPaymentAdminUrl(order.rows[0] as typeof order.rows[number] & { paymentMethod: string; environment: string; invoiceNumber: string | null }), refunds: refunds.rows, timeline: entries };
 }
 
 export async function getAdminRecentAuditLogs(limit = 100) {
@@ -102,6 +271,76 @@ export async function getAdminRecentAuditLogs(limit = 100) {
     [safeLimit],
   );
   return result.rows;
+}
+
+export async function getAdminRecentEvents(limit = 20) {
+  const safeLimit = Math.min(Math.max(Math.floor(limit), 1), 20);
+  const result = await databasePool.query<{
+    id: number;
+    guildId: string;
+    guildName: string | null;
+    eventName: string;
+    status: string;
+    createdAt: Date;
+    startTime: string | null;
+    endTime: string | null;
+    totalValue: string | null;
+    guildFeeValue: string | null;
+    sellerFeeValue: string | null;
+    participants: Array<{
+      userId: string;
+      percentage: number;
+      totalTime: string;
+      joinTime: string | null;
+      valueEvent: string;
+    }>;
+  }>(
+    `WITH recent_events AS (
+       SELECT e.id, e."guildId", g."guildName", e."eventName", e.status,
+              e."createdAt" AT TIME ZONE 'UTC' AS "createdAt",
+              e."startTime"::text AS "startTime", e."endTime"::text AS "endTime",
+              e."totalValue"::text AS "totalValue", e."guildFeeValue"::text AS "guildFeeValue",
+              e."sellerFeeValue"::text AS "sellerFeeValue"
+       FROM "Event" e
+       LEFT JOIN "Guilds" g ON g."guildID" = e."guildId"
+       ORDER BY e."createdAt" DESC, e.id DESC
+       LIMIT $1
+     )
+     SELECT e.*,
+       COALESCE(json_agg(json_build_object(
+         'userId', p."userId",
+         'percentage', p.percentage,
+         'totalTime', COALESCE(p."totalTime", 0)::text,
+         'joinTime', p."joinTime"::text,
+         'valueEvent', p."valueEvent"::text
+       ) ORDER BY p.id) FILTER (WHERE p.id IS NOT NULL), '[]'::json) AS participants
+     FROM recent_events e
+     LEFT JOIN "Participant" p ON p."eventId" = e.id
+     GROUP BY e.id, e."guildId", e."guildName", e."eventName", e.status, e."createdAt",
+       e."startTime", e."endTime", e."totalValue", e."guildFeeValue", e."sellerFeeValue"
+     ORDER BY e."createdAt" DESC, e.id DESC`,
+    [safeLimit],
+  );
+  const now = Date.now();
+  return result.rows.map((event) => ({
+    ...event,
+    durationMs: event.startTime === null
+      ? null
+      : (() => {
+          const endTime = event.endTime ?? (event.status === "started" ? String(now) : null);
+          if (endTime === null) return null;
+          const duration = Number(endTime) - Number(event.startTime);
+          return Number.isFinite(duration) ? Math.max(0, duration) : null;
+        })(),
+    participants: event.participants.map((participant) => ({
+      ...participant,
+      totalTime: Number(participant.totalTime) + (event.status === "started" && participant.joinTime !== null
+        ? Math.max(0, now - Number(participant.joinTime)) : 0),
+      status: event.status === "started"
+        ? participant.joinTime !== null ? "participating" : "left"
+        : event.status === "pending" ? "waiting" : "completed",
+    })),
+  }));
 }
 
 export async function getAdminGuilds(filters: AdminGuildFilters = {}) {
@@ -227,6 +466,164 @@ export function parseManualPlanInput(value: unknown): ManualPlanInput | null {
 type TransactionClient = { query: typeof databasePool.query };
 // Legacy billing columns contain UTC wall-clock timestamps without timezone.
 function utcTimestamp(value: Date) { return value.toISOString().replace(/Z$/, ""); }
+
+export type AdminSaleActionInput =
+  | { action: "approve"; reason: string }
+  | { action: "resolve"; note: string }
+  | { action: "close_uncertain"; reason: string; confirmed: true }
+  | { action: "refund"; reason: string; amountCents: number; idempotencyKey: string };
+
+function requiredActionText(value: unknown, maxLength: number) {
+  if (typeof value !== "string") throw new Error("invalid_action_input");
+  const normalized = value.trim();
+  if (!normalized || normalized.length > maxLength) throw new Error("invalid_action_input");
+  return normalized;
+}
+
+async function insertPaymentTimeline(client: TransactionClient, values: {
+  orderId: string; type: "ADMIN_ACTION" | "REFUND"; reason: string; actor: string;
+  fromStatus: string | null; toStatus: string | null; refundId?: number | null; metadata?: unknown;
+}) {
+  await client.query(
+    `INSERT INTO "BillingPaymentTimelineEntry" ("paymentOrderId", type, "occurredAt", "fromStatus", "toStatus", reason, "actorDiscordUserId", "refundId", metadata)
+     VALUES ($1,$2,NOW(),$3,$4,$5,$6,$7,$8::jsonb)`,
+    [values.orderId, values.type, values.fromStatus, values.toStatus, values.reason, values.actor, values.refundId ?? null, JSON.stringify(values.metadata ?? {})],
+  );
+}
+
+async function insertSaleAudit(client: TransactionClient, values: {
+  orderId: string; guildId: string; actor: string; action: string; reason: string; before: unknown; after: unknown; metadata?: unknown;
+}) {
+  await client.query(
+    `INSERT INTO "AdminAuditLog" ("actorDiscordUserId", "targetGuildId", action, reason, "beforeState", "afterState", metadata)
+     VALUES ($1,$2,$3,$4,$5::jsonb,$6::jsonb,$7::jsonb)`,
+    [values.actor, values.guildId, values.action, values.reason, JSON.stringify(values.before), JSON.stringify(values.after), JSON.stringify({ orderId: values.orderId, ...(values.metadata && typeof values.metadata === "object" ? values.metadata : {}) })],
+  );
+}
+
+/** Executes owner sales decisions using the same guild billing lock as automatic billing. */
+export async function performAdminSaleAction(orderId: string, input: AdminSaleActionInput, actorDiscordUserId: string) {
+  const environment = configuredAsaasEnvironment();
+  const client = await databasePool.connect();
+  try {
+    await client.query("BEGIN");
+    if (input.action === "refund") {
+      const key = requiredActionText(input.idempotencyKey, 100);
+      const prior = await client.query<{ id: number; paymentOrderId: string; amountCents: number; reason: string | null; status: string }>(
+        `SELECT id, "paymentOrderId", "amountCents", reason, status::text AS status FROM "BillingPaymentRefund" WHERE "idempotencyKey" = $1`, [key],
+      );
+      if (prior.rowCount) {
+        const existing = prior.rows[0];
+        if (existing.paymentOrderId !== orderId || existing.amountCents !== input.amountCents || existing.reason !== input.reason.trim()) throw new Error("idempotency_conflict");
+        await client.query("COMMIT");
+        return { action: "refund" as const, refundId: existing.id, status: existing.status, reused: true, submitProvider: existing.status === "REQUESTED" };
+      }
+    }
+    const identity = await client.query<{ guildId: string }>(`SELECT "guildId" FROM "BillingPaymentOrder" WHERE id = $1 AND provider = 'ASAAS' AND environment = $2`, [orderId, environment]);
+    if (!identity.rowCount) throw new Error("order_not_found");
+    const guildId = identity.rows[0].guildId;
+    await lockGuildBilling(client, guildId);
+    await client.query(`SELECT "guildID" FROM "Guilds" WHERE "guildID" = $1 FOR UPDATE`, [guildId]);
+    const selected = await client.query<{
+      id: string; guildId: string; discordUserId: string; durationMonths: number; amountCents: number;
+      status: string; reviewState: string | null; providerPaymentId: string | null; providerCheckoutId: string | null; providerQrCodeId: string | null; paidAt: Date | null;
+    }>(`SELECT id, "guildId", "discordUserId", "durationMonths", "amountCents", status, "reviewState"::text AS "reviewState", "providerPaymentId", "providerCheckoutId", "providerQrCodeId", "paidAt"
+        FROM "BillingPaymentOrder" WHERE id = $1 AND provider = 'ASAAS' AND environment = $2 FOR UPDATE`, [orderId, environment]);
+    if (!selected.rowCount) throw new Error("order_not_found");
+    const order = selected.rows[0];
+
+    if (input.action === "close_uncertain") {
+      if (input.confirmed !== true) throw new Error("invalid_action_input");
+      const reason = requiredActionText(input.reason, 500);
+      if (order.status !== "UNCERTAIN" || order.providerCheckoutId !== null || order.providerPaymentId !== null || order.providerQrCodeId !== null || order.paidAt !== null || order.reviewState === "OPEN") {
+        throw new Error("uncertain_order_not_eligible");
+      }
+      const changed = await client.query<{ status: string }>(
+        `UPDATE "BillingPaymentOrder"
+         SET status = 'EXPIRED', "updatedAt" = NOW()
+         WHERE id = $1 AND status = 'UNCERTAIN' AND "providerCheckoutId" IS NULL AND "providerPaymentId" IS NULL AND "providerQrCodeId" IS NULL AND "paidAt" IS NULL AND "reviewState" IS DISTINCT FROM 'OPEN'
+         RETURNING status`, [orderId],
+      );
+      if (!changed.rowCount) throw new Error("uncertain_order_not_eligible");
+      await insertPaymentTimeline(client, { orderId, type: "ADMIN_ACTION", reason: "UNCERTAIN_ORDER_CLOSED", actor: actorDiscordUserId, fromStatus: "UNCERTAIN", toStatus: "EXPIRED", metadata: { reason } });
+      await insertSaleAudit(client, { orderId, guildId, actor: actorDiscordUserId, action: "ASAAS_UNCERTAIN_ORDER_CLOSED", reason, before: { status: "UNCERTAIN", providerCheckoutId: null, providerPaymentId: null }, after: { status: "EXPIRED", providerCheckoutId: null, providerPaymentId: null } });
+      await client.query("COMMIT");
+      return { action: "close_uncertain" as const, status: "EXPIRED", reused: false };
+    }
+
+    if (input.action === "approve" || input.action === "resolve") {
+      const inflight = await client.query(`SELECT id FROM "BillingPaymentRefund" WHERE "paymentOrderId" = $1 AND status IN ('REQUESTED','PROCESSING') FOR UPDATE`, [orderId]);
+      if (inflight.rowCount) throw new Error("refund_in_progress");
+    }
+
+    if (input.action === "approve") {
+      const reason = requiredActionText(input.reason, 500);
+      if (order.reviewState === "APPROVED") {
+        const priorSubscription = await client.query<{ id: number }>(`SELECT id FROM "BillingSubscription" WHERE provider = 'ASAAS' AND "externalSubscriptionId" = $1`, [`payment:${orderId}`]);
+        if (priorSubscription.rowCount) { await client.query("COMMIT"); return { action: "approve" as const, subscriptionId: priorSubscription.rows[0].id, reused: true }; }
+      }
+      if (order.reviewState !== "OPEN") throw new Error("review_not_open");
+      if (order.status !== "PAID" || !order.paidAt || !order.providerPaymentId) throw new Error("payment_not_eligible");
+      if (await hasActivePremium(client, guildId)) throw new Error("active_premium");
+      const currentPeriodStart = new Date();
+      const currentPeriodEnd = new Date(currentPeriodStart);
+      const day = currentPeriodEnd.getUTCDate();
+      currentPeriodEnd.setUTCDate(1);
+      currentPeriodEnd.setUTCMonth(currentPeriodEnd.getUTCMonth() + order.durationMonths);
+      currentPeriodEnd.setUTCDate(Math.min(day, new Date(Date.UTC(currentPeriodEnd.getUTCFullYear(), currentPeriodEnd.getUTCMonth() + 1, 0)).getUTCDate()));
+      const durationDays = Math.round((currentPeriodEnd.getTime() - currentPeriodStart.getTime()) / 86_400_000);
+      const subscription = await client.query<{ id: number }>(
+        `INSERT INTO "BillingSubscription" ("guildId", product, provider, status, "externalSubscriptionId", "currentPeriodStart", "currentPeriodEnd", "createdByDiscordUserId", metadata, "updatedAt")
+         VALUES ($1,'BUNDLE','ASAAS','ACTIVE',$2,$3,$4,$5,$6::jsonb,$3) RETURNING id`,
+        [guildId, `payment:${orderId}`, utcTimestamp(currentPeriodStart), utcTimestamp(currentPeriodEnd), order.discordUserId, JSON.stringify({ orderId, paymentId: order.providerPaymentId, durationMonths: order.durationMonths, durationDays, approvedBy: actorDiscordUserId })],
+      );
+      await client.query(`UPDATE "BillingPaymentOrder" SET "reviewState" = 'APPROVED', "resolutionNote" = $2, "reviewedAt" = NOW(), "reviewedBy" = $3, "updatedAt" = NOW() WHERE id = $1`, [orderId, reason, actorDiscordUserId]);
+      await insertPaymentTimeline(client, { orderId, type: "ADMIN_ACTION", reason: "REVIEW_APPROVED_PLAN", actor: actorDiscordUserId, fromStatus: order.status, toStatus: order.status, metadata: { subscriptionId: subscription.rows[0].id } });
+      await insertSaleAudit(client, { orderId, guildId, actor: actorDiscordUserId, action: "ASAAS_REVIEW_APPROVED_PLAN", reason, before: { reviewState: "OPEN", status: order.status }, after: { reviewState: "APPROVED", status: order.status, subscriptionId: subscription.rows[0].id }, metadata: { durationMonths: order.durationMonths } });
+      await client.query("COMMIT");
+      return { action: "approve" as const, subscriptionId: subscription.rows[0].id, reused: false };
+    }
+
+    if (input.action === "resolve") {
+      const note = requiredActionText(input.note, 1000);
+      if (order.reviewState === "RESOLVED") { await client.query("COMMIT"); return { action: "resolve" as const, reused: true }; }
+      if (order.reviewState !== "OPEN") throw new Error("review_not_open");
+      await client.query(`UPDATE "BillingPaymentOrder" SET "reviewState" = 'RESOLVED', "resolutionNote" = $2, "reviewedAt" = NOW(), "reviewedBy" = $3, "updatedAt" = NOW() WHERE id = $1`, [orderId, note, actorDiscordUserId]);
+      await insertPaymentTimeline(client, { orderId, type: "ADMIN_ACTION", reason: "REVIEW_RESOLVED", actor: actorDiscordUserId, fromStatus: order.status, toStatus: order.status });
+      await insertSaleAudit(client, { orderId, guildId, actor: actorDiscordUserId, action: "ASAAS_REVIEW_RESOLVED", reason: note, before: { reviewState: "OPEN", status: order.status }, after: { reviewState: "RESOLVED", status: order.status } });
+      await client.query("COMMIT");
+      return { action: "resolve" as const, reused: false };
+    }
+
+    const reason = requiredActionText(input.reason, 500);
+    if (!Number.isSafeInteger(input.amountCents) || input.amountCents <= 0 || input.amountCents > 2_147_483_647) throw new Error("invalid_refund_amount");
+    if (order.reviewState !== "OPEN") throw new Error("review_not_open");
+    if (!order.paidAt || !order.providerPaymentId || !["PAID", "PARTIALLY_REFUNDED"].includes(order.status)) throw new Error("payment_not_eligible");
+    const mismatch = await client.query(`SELECT EXISTS (SELECT 1 FROM "BillingPaymentTimelineEntry" WHERE "paymentOrderId" = $1 AND reason = 'AMOUNT_MISMATCH') AS mismatch`, [orderId]);
+    if (mismatch.rows[0]?.mismatch) throw new Error("amount_mismatch_not_refundable");
+    const previous = await client.query<{ reservedCents: string }>(
+      `SELECT COALESCE(SUM("amountCents"),0)::text AS "reservedCents" FROM "BillingPaymentRefund" WHERE "paymentOrderId" = $1 AND status IN ('DONE','REQUESTED','PROCESSING')`, [orderId],
+    );
+    const reserved = BigInt(previous.rows[0]?.reservedCents ?? "0");
+    if (reserved + BigInt(input.amountCents) > BigInt(order.amountCents)) throw new Error("refund_limit_exceeded");
+    const inflight = await client.query(`SELECT 1 FROM "BillingPaymentRefund" WHERE "paymentOrderId" = $1 AND status IN ('REQUESTED','PROCESSING') LIMIT 1 FOR UPDATE`, [orderId]);
+    if (inflight.rowCount) throw new Error("refund_in_progress");
+    const key = requiredActionText(input.idempotencyKey, 100);
+    const refund = await client.query<{ id: number }>(
+      `INSERT INTO "BillingPaymentRefund" ("paymentOrderId", "idempotencyKey", "amountCents", status, "providerPaymentId", reason, "requestedByDiscordUserId", "requestedAt", "updatedAt")
+       VALUES ($1,$2,$3,'REQUESTED',$4,$5,$6,NOW(),NOW()) RETURNING id`,
+      [orderId, key, input.amountCents, order.providerPaymentId, reason, actorDiscordUserId],
+    );
+    await insertPaymentTimeline(client, { orderId, type: "REFUND", reason: "REFUND_REQUESTED", actor: actorDiscordUserId, fromStatus: order.status, toStatus: order.status, refundId: refund.rows[0].id, metadata: { amountCents: input.amountCents } });
+    await insertSaleAudit(client, { orderId, guildId, actor: actorDiscordUserId, action: "ASAAS_REFUND_REQUESTED", reason, before: { status: order.status }, after: { status: "REQUESTED", refundId: refund.rows[0].id }, metadata: { amountCents: input.amountCents } });
+    await client.query("COMMIT");
+    return { action: "refund" as const, refundId: refund.rows[0].id, status: "REQUESTED", reused: false, submitProvider: true, providerPaymentId: order.providerPaymentId, environment };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    if ((error as { code?: unknown })?.code === "23505" && input.action === "refund") throw new Error("idempotency_conflict");
+    throw error;
+  } finally { client.release(); }
+}
 
 type EntitlementSnapshot = {
   feature: string;

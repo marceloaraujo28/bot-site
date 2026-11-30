@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { hasSameOrigin } from "@/lib/admin-route";
-import { createPixOrder, getActivePixOrder, getPixOrder, publicOrder } from "@/lib/asaas";
+import { createCardCheckoutOrder, createPixOrder, getActivePixOrder, getPixOrder, publicOrder } from "@/lib/asaas";
 import { DashboardAuthenticationError, DashboardReauthenticationError, DiscordGuildFetchError, getLiveAuthorizedConfiguredGuild } from "@/lib/dashboard-guilds";
 
 export const runtime = "nodejs";
@@ -10,7 +10,7 @@ function failure(error: unknown) {
   if (error instanceof DashboardAuthenticationError || error instanceof DashboardReauthenticationError) return NextResponse.json({ error: "reauthentication_required" }, { status: 401 });
   if (error instanceof DiscordGuildFetchError) return NextResponse.json({ error: "discord_unavailable" }, { status: 503 });
   if (error instanceof Error && ["invalid_duration", "order_in_progress", "active_premium"].includes(error.message)) return NextResponse.json({ error: error.message }, { status: 409 });
-  console.error("PIX payment request failed.");
+  console.error("Payment request failed.");
   return NextResponse.json({ error: "payment_unavailable" }, { status: 503 });
 }
 
@@ -22,7 +22,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!guild) return NextResponse.json({ error: "guild_not_authorized" }, { status: 403 });
     const body = await request.json().catch(() => null);
     if (!body || typeof body.months !== "number") return NextResponse.json({ error: "invalid_duration" }, { status: 400 });
-    const order = await createPixOrder(guildId, guild.discordUserId, body.months);
+    const method = body.paymentMethod === undefined ? "PIX" : body.paymentMethod;
+    if (method !== "PIX" && method !== "CREDIT_CARD") return NextResponse.json({ error: "invalid_payment_method" }, { status: 400 });
+    const order = method === "CREDIT_CARD"
+      ? await createCardCheckoutOrder(guildId, guild.discordUserId, body.months)
+      : await createPixOrder(guildId, guild.discordUserId, body.months);
     return NextResponse.json(publicOrder(order), { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return failure(error); }
 }

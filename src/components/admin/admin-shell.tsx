@@ -2,7 +2,7 @@
 
 import { DashboardTopbar } from "@/components/dashboard/dashboard-topbar";
 import { Locale } from "@/config/i18n.config";
-import { Activity, BadgeDollarSign, ClipboardList, LayoutDashboard, Server, ShieldCheck } from "lucide-react";
+import { Activity, BadgeDollarSign, CalendarDays, ClipboardList, LayoutDashboard, Server, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { dashboardText } from "@/components/dashboard/messages";
@@ -16,6 +16,7 @@ type AdminShellProps = {
 const links = [
   { href: "/admin", icon: LayoutDashboard, key: "overview" },
   { href: "/admin/guilds", icon: Server, key: "guilds" },
+  { href: "/admin/events", icon: CalendarDays, key: "events" },
   { href: "/admin/subscriptions", icon: BadgeDollarSign, key: "subscriptions" },
   { href: "/admin/sales", icon: Activity, key: "sales" },
   { href: "/admin/audit", icon: ClipboardList, key: "audit" },
@@ -27,6 +28,7 @@ const labels = {
     area: "Administração",
     overview: "Visão geral",
     guilds: "Servidores",
+    events: "Eventos",
     subscriptions: "Assinaturas",
     sales: "Vendas",
     audit: "Auditoria",
@@ -37,16 +39,17 @@ const labels = {
     area: "Administration",
     overview: "Overview",
     guilds: "Servers",
+    events: "Events",
     subscriptions: "Subscriptions",
     sales: "Sales",
     audit: "Audit log",
     health: "System health",
     mobile: "Administrative navigation",
   },
-  "es-ES": { area: "Administración", overview: "Resumen", guilds: "Servidores", subscriptions: "Suscripciones", sales: "Ventas", audit: "Auditoría", health: "Estado del sistema", mobile: "Navegación administrativa" },
-  ru: { area: "Администрирование", overview: "Обзор", guilds: "Серверы", subscriptions: "Подписки", sales: "Продажи", audit: "Аудит", health: "Состояние системы", mobile: "Навигация администратора" },
-  pl: { area: "Administracja", overview: "Przegląd", guilds: "Serwery", subscriptions: "Subskrypcje", sales: "Sprzedaż", audit: "Audyt", health: "Stan systemu", mobile: "Nawigacja administracyjna" },
-  tr: { area: "Yönetim", overview: "Genel bakış", guilds: "Sunucular", subscriptions: "Abonelikler", sales: "Satışlar", audit: "Denetim", health: "Sistem durumu", mobile: "Yönetim menüsü" },
+  "es-ES": { area: "Administración", overview: "Resumen", guilds: "Servidores", events: "Eventos", subscriptions: "Suscripciones", sales: "Ventas", audit: "Auditoría", health: "Estado del sistema", mobile: "Navegación administrativa" },
+  ru: { area: "Администрирование", overview: "Обзор", guilds: "Серверы", events: "События", subscriptions: "Подписки", sales: "Продажи", audit: "Аудит", health: "Состояние системы", mobile: "Навигация администратора" },
+  pl: { area: "Administracja", overview: "Przegląd", guilds: "Serwery", events: "Wydarzenia", subscriptions: "Subskrypcje", sales: "Sprzedaż", audit: "Audyt", health: "Stan systemu", mobile: "Nawigacja administracyjna" },
+  tr: { area: "Yönetim", overview: "Genel bakış", guilds: "Sunucular", events: "Etkinlikler", subscriptions: "Abonelikler", sales: "Satışlar", audit: "Denetim", health: "Sistem durumu", mobile: "Yönetim menüsü" },
 } as const;
 
 export function AdminShell({ language, user, children }: AdminShellProps) {
@@ -75,11 +78,11 @@ export function AdminShell({ language, user, children }: AdminShellProps) {
         </aside>
         <section className="min-w-0 flex-1 px-4 py-7 sm:px-8 lg:px-12">{children}</section>
       </div>
-      <nav aria-label={copy.mobile} className="fixed inset-x-0 bottom-0 z-40 flex border-t border-white/10 bg-[#10121a]/95 px-2 py-2 backdrop-blur lg:hidden">
-        {links.slice(0, 5).map((link) => {
+      <nav aria-label={copy.mobile} className="fixed inset-x-0 bottom-0 z-40 flex overflow-x-auto border-t border-white/10 bg-[#10121a]/95 px-1 py-2 backdrop-blur lg:hidden">
+        {links.map((link) => {
           const Icon = link.icon;
           const active = link.href === "/admin" ? pathname === "/admin" : pathname?.startsWith(link.href);
-          return <Link key={link.href} href={link.href} className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-lg py-1 text-[10px] font-semibold ${active ? "text-amber-200" : "text-slate-500"}`}><Icon className="h-4 w-4" /><span className="truncate">{copy[link.key]}</span></Link>;
+          return <Link key={link.href} href={link.href} aria-current={active ? "page" : undefined} className={`flex min-w-[60px] flex-1 flex-col items-center gap-1 rounded-lg px-1 py-1 text-[9px] font-semibold ${active ? "text-amber-200" : "text-slate-500"}`}><Icon className="h-4 w-4" /><span className="max-w-full truncate">{copy[link.key]}</span></Link>;
         })}
       </nav>
     </main>

@@ -13,6 +13,8 @@ type TrialActivationButtonProps = {
   onResult?: (result: "activated" | "already_used" | "paid_subscription" | "pending_payment" | "error") => void;
 };
 
+type TrialResult = "activated" | "already_used" | "paid_subscription" | "pending_payment" | "error";
+
 export function TrialActivationButton({
   guildId,
   language,
@@ -21,6 +23,12 @@ export function TrialActivationButton({
 }: TrialActivationButtonProps) {
   const router = useRouter();
   const [isActivating, setIsActivating] = useState(false);
+  const [compactResult, setCompactResult] = useState<TrialResult | null>(null);
+
+  function report(result: TrialResult) {
+    onResult?.(result);
+    if (compact) setCompactResult(result === "activated" ? null : result);
+  }
 
   async function activateTrial() {
     setIsActivating(true);
@@ -33,19 +41,21 @@ export function TrialActivationButton({
 
       if (!response.ok) throw new Error("Trial activation failed");
       if (data?.activated) {
-        onResult?.("activated");
+        report("activated");
         router.refresh();
       } else {
-        onResult?.(data?.reason ?? "already_used");
+        report(data?.reason ?? "already_used");
+        router.refresh();
       }
     } catch {
-      onResult?.("error");
+      report("error");
+      router.refresh();
     } finally {
       setIsActivating(false);
     }
   }
 
-  return (
+  const button = (
     <button
       type="button"
       disabled={isActivating}
@@ -60,4 +70,18 @@ export function TrialActivationButton({
         : dashboardText(language, "Ativar 7 dias grátis", "Activate 7 free days", "Activar 7 días gratis", "Активировать 7 бесплатных дней", "Aktywuj 7 dni za darmo", "7 günlük ücretsiz denemeyi başlat")}
     </button>
   );
+
+  if (!compact) return button;
+
+  const compactMessage = compactResult === "pending_payment"
+    ? dashboardText(language, "Pagamento em processamento. Aguarde antes de ativar o teste.", "Payment processing. Wait before activating the trial.", "Pago en proceso. Espera antes de activar la prueba.", "Платёж обрабатывается. Дождитесь завершения перед активацией.", "Płatność jest przetwarzana. Poczekaj przed aktywacją okresu próbnego.", "Ödeme işleniyor. Denemeyi etkinleştirmeden önce bekleyin.")
+    : compactResult === "already_used"
+      ? dashboardText(language, "Esta guild já utilizou o teste gratuito.", "This guild has already used the free trial.", "Este servidor ya utilizó la prueba gratuita.", "Сервер уже использовал пробный период.", "Ten serwer wykorzystał już okres próbny.", "Bu sunucu ücretsiz denemeyi zaten kullandı.")
+      : compactResult === "paid_subscription"
+        ? dashboardText(language, "Esta guild já possui uma assinatura ativa.", "This guild already has an active subscription.", "Este servidor ya tiene una suscripción activa.", "На сервере уже есть активная подписка.", "Ten serwer ma już aktywną subskrypcję.", "Bu sunucuda zaten etkin abonelik var.")
+        : compactResult === "error"
+          ? dashboardText(language, "Não foi possível ativar agora. Tente novamente.", "Could not activate right now. Try again.", "No se pudo activar ahora. Inténtalo de nuevo.", "Не удалось активировать. Попробуйте снова.", "Nie udało się aktywować. Spróbuj ponownie.", "Şu anda etkinleştirilemedi. Tekrar deneyin.")
+          : null;
+
+  return <div className="flex min-w-0 flex-col items-end gap-1">{button}{compactMessage && <span role="status" className="max-w-64 text-right text-[10px] leading-4 text-amber-100/90">{compactMessage}</span>}</div>;
 }

@@ -28,6 +28,8 @@ export type DashboardBillingState = {
   validUntil: string | null;
   features: BillingFeature[];
   trialUsed: boolean;
+  paymentPending: boolean;
+  recurringSubscription: { id: number; status: string; cancelAtPeriodEnd: boolean; currentPeriodEnd: string | null } | null;
   usage: Record<BillingUsageMetric, number>;
 };
 
@@ -55,7 +57,7 @@ function planFromProducts(products: BillingPlan[]): BillingPlan {
 export async function getDashboardBillingState(guildId: string, now = new Date()): Promise<DashboardBillingState> {
   const periodStartedAt = utcDayStart(now);
   const utcDay = periodStartedAt.toISOString().slice(0, 10);
-  const [subscriptionsResult, entitlementsResult, usageResult, trialResult] = await Promise.all([
+  const [subscriptionsResult, entitlementsResult, usageResult, trialResult, paymentResult, recurringResult] = await Promise.all([
     databasePool.query<{
       product: BillingPlan;
       status: "ACTIVE" | "TRIALING";
@@ -104,6 +106,20 @@ export async function getDashboardBillingState(guildId: string, now = new Date()
       ) AS "used"`,
       [`trial:${guildId}`],
     ),
+    databasePool.query<{ pending: boolean }>(
+      `SELECT EXISTS (
+         SELECT 1 FROM "BillingPaymentOrder"
+         WHERE "guildId" = $1 AND (status IN ('CREATING','PENDING','UNCERTAIN','REVIEW') OR "reviewState" = 'OPEN')
+       ) AS pending`, [guildId],
+    ),
+    databasePool.query<{ id: number; status: string; cancelAtPeriodEnd: boolean; currentPeriodEnd: Date | null }>(
+      `SELECT id, status::text, "cancelAtPeriodEnd", "currentPeriodEnd" AT TIME ZONE 'UTC' AS "currentPeriodEnd"
+       FROM "BillingSubscription" WHERE "guildId" = $1 AND provider = 'ASAAS' AND product = 'BUNDLE'
+         AND metadata->>'recurring' = 'true' AND status IN ('ACTIVE','EXPIRED','PAST_DUE')
+         AND "cancelAtPeriodEnd" = false AND "externalSubscriptionId" NOT LIKE 'checkout:%'
+         AND metadata->>'state' IS DISTINCT FROM 'AWAITING_FIRST_PAYMENT'
+       ORDER BY "createdAt" DESC LIMIT 1`, [guildId],
+    ),
   ]);
 
   const features = new Set<BillingFeature>();
@@ -133,6 +149,13 @@ export async function getDashboardBillingState(guildId: string, now = new Date()
     validUntil: validUntil?.toISOString() ?? null,
     features: [...features],
     trialUsed: Boolean(trialResult.rows[0]?.used),
+    paymentPending: Boolean(paymentResult.rows[0]?.pending),
+    recurringSubscription: recurringResult.rows[0] ? {
+      id: recurringResult.rows[0].id,
+      status: recurringResult.rows[0].status,
+      cancelAtPeriodEnd: recurringResult.rows[0].cancelAtPeriodEnd,
+      currentPeriodEnd: recurringResult.rows[0].currentPeriodEnd?.toISOString() ?? null,
+    } : null,
     usage,
   };
 
@@ -166,7 +189,7 @@ export async function activateDashboardTrial(guildId: string, discordUserId: str
       return { activated: false, reason: "already_used", state: await getDashboardBillingState(guildId) };
     }
 
-    const openPayment = await client.query(`SELECT 1 FROM "BillingPaymentOrder" WHERE "guildId" = $1 AND status IN ('CREATING','PENDING','UNCERTAIN','REVIEW') LIMIT 1`, [guildId]);
+    const openPayment = await client.query(`SELECT 1 FROM "BillingPaymentOrder" WHERE "guildId" = $1 AND (status IN ('CREATING','PENDING','UNCERTAIN','REVIEW') OR "reviewState" = 'OPEN') LIMIT 1`, [guildId]);
     if (openPayment.rowCount) {
       await client.query("COMMIT");
       return { activated: false, reason: "pending_payment", state: await getDashboardBillingState(guildId) };
