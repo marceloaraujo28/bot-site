@@ -134,7 +134,9 @@ export function GuildOverviewContent() {
               ? t("O teste não tem cobrança automática e expira na data informada acima.", "The trial has no automatic charge and expires on the date above.", "La prueba no tiene cobro automático y vence en la fecha indicada.", "Пробный период истекает в указанную дату без автоматического списания.", "Okres próbny wygasa w podanym terminie bez automatycznej płatności.", "Deneme yukarıda belirtilen tarihte otomatik ücret alınmadan sona erer.")
               : billing.trialUsed
                 ? t("Esta guild já utilizou o período gratuito. Em breve você poderá escolher um plano pago.", "This guild has already used its free period. You will be able to choose a paid plan soon.", "Este servidor ya utilizó el período gratuito. Pronto podrás elegir un plan de pago.", "Этот сервер уже использовал пробный период. Скоро можно будет выбрать платный план.", "Ten serwer wykorzystał już darmowy okres. Wkrótce będzie można wybrać płatny plan.", "Bu sunucu ücretsiz denemeyi kullandı. Yakında ücretli bir plan seçebileceksiniz.")
-                : t("Ative uma única vez quando quiser. Não solicitaremos cartão nem criaremos cobrança automática.", "Activate it once whenever you are ready. No card and no automatic charge are required.", "Actívala una vez cuando quieras. No solicitamos tarjeta ni cobros automáticos.", "Активируйте один раз, когда будете готовы. Карта и автоматические платежи не требуются.", "Aktywuj raz, kiedy chcesz. Karta ani automatyczne płatności nie są wymagane.", "Hazır olduğunuzda bir kez etkinleştirin. Kart veya otomatik ödeme gerekmez.")}
+                : billing.paymentPending
+                  ? t("Há um pagamento em processamento. Aguarde a conclusão antes de ativar o teste.", "A payment is processing. Wait for it to complete before activating the trial.", "Hay un pago en proceso. Espera a que termine antes de activar la prueba.", "Платёж обрабатывается. Дождитесь завершения перед активацией пробного периода.", "Płatność jest przetwarzana. Poczekaj na jej zakończenie przed aktywacją okresu próbnego.", "Bir ödeme işleniyor. Denemeyi etkinleştirmeden önce tamamlanmasını bekleyin.")
+                  : t("Ative uma única vez quando quiser. Não solicitaremos cartão nem criaremos cobrança automática.", "Activate it once whenever you are ready. No card and no automatic charge are required.", "Actívala una vez cuando quieras. No solicitamos tarjeta ni cobros automáticos.", "Активируйте один раз, когда будете готовы. Карта и автоматические платежи не требуются.", "Aktywuj raz, kiedy chcesz. Karta ani automatyczne płatności nie są wymagane.", "Hazır olduğunuzda bir kez etkinleştirin. Kart veya otomatik ödeme gerekmez.")}
           </p>
 
           {feedback === "activated" && (
@@ -152,7 +154,7 @@ export function GuildOverviewContent() {
               {t("Esta guild já possui uma assinatura ativa.", "This guild already has an active subscription.", "Este servidor ya tiene una suscripción activa.", "На этом сервере уже есть активная подписка.", "Ten serwer ma już aktywną subskrypcję.", "Bu sunucunun zaten aktif bir aboneliği var.")}
             </Feedback>
           )}
-          {feedback === "pending_payment" && (
+          {feedback === "pending_payment" && !billing.paymentPending && (
             <Feedback tone="neutral">
               {t("Existe um pagamento pendente para este servidor. Aguarde sua conclusão antes de ativar o teste.", "A payment is pending for this server. Please wait for it to complete before activating the trial.", "Hay un pago pendiente para este servidor. Espera a que termine antes de activar la prueba.", "Для сервера ожидается платёж. Дождитесь его завершения перед активацией пробного периода.", "Dla tego serwera oczekuje płatność. Poczekaj na jej zakończenie przed aktywacją okresu próbnego.", "Bu sunucu için bekleyen bir ödeme var. Denemeyi etkinleştirmeden önce tamamlanmasını bekleyin.")}
             </Feedback>
@@ -164,7 +166,7 @@ export function GuildOverviewContent() {
           )}
 
           <div className="mt-6 flex flex-wrap gap-3">
-            {!isPremium && !billing.trialUsed && (
+            {!isPremium && !billing.trialUsed && !billing.paymentPending && (
               <TrialActivationButton guildId={guild.id} language={language} onResult={setFeedback} />
             )}
             <Link
