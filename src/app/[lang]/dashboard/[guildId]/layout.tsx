@@ -1,7 +1,7 @@
 import { auth } from "@/auth";
 import { DashboardGuildShell } from "@/components/dashboard/dashboard-guild-shell";
 import { DashboardDataState } from "@/components/dashboard/dashboard-data-state";
-import { DiscordGuildFetchError, getDashboardGuildsForServerComponent } from "@/lib/dashboard-guilds";
+import { DashboardAuthenticationError, DashboardReauthenticationError, DiscordGuildFetchError, getDashboardGuildsForServerComponent } from "@/lib/dashboard-guilds";
 import { getDashboardBillingState } from "@/lib/billing";
 import { isCurrentUserBotOwner } from "@/lib/admin-auth";
 import { notFound, redirect } from "next/navigation";
@@ -25,17 +25,21 @@ export default async function GuildDashboardLayout({
   try {
     guilds = await getDashboardGuildsForServerComponent();
   } catch (error) {
-    if (error instanceof DiscordGuildFetchError) {
-      return <DashboardDataState language={language} kind={error.status === 429 ? "rate-limited" : "unavailable"} />;
+    if (error instanceof DashboardAuthenticationError || error instanceof DashboardReauthenticationError || (error instanceof DiscordGuildFetchError && error.status === 401)) {
+      return <DashboardDataState language={language} kind="reauthentication-required" retryHref={`/dashboard/${encodeURIComponent(guildId)}`} />;
     }
-
-    redirect("/login");
+    return <DashboardDataState language={language} kind={error instanceof DiscordGuildFetchError && error.status === 429 ? "rate-limited" : "unavailable"} retryHref={`/dashboard/${encodeURIComponent(guildId)}`} />;
   }
 
   const guild = guilds.find((candidate) => candidate.id === guildId && candidate.botConfigured);
   if (!guild) notFound();
 
-  const billing = await getDashboardBillingState(guild.id);
+  let billing: Awaited<ReturnType<typeof getDashboardBillingState>>;
+  try {
+    billing = await getDashboardBillingState(guild.id);
+  } catch {
+    return <DashboardDataState language={language} kind="unavailable" retryHref={`/dashboard/${encodeURIComponent(guild.id)}`} />;
+  }
 
   return <DashboardGuildShell guild={guild} guilds={guilds} language={language} user={session.user} billing={billing} isBotOwner={isBotOwner}>{children}</DashboardGuildShell>;
 }

@@ -3,7 +3,7 @@ import { GuildList } from "@/components/dashboard/guild-list";
 import { DashboardTopbar } from "@/components/dashboard/dashboard-topbar";
 import { DashboardDataState } from "@/components/dashboard/dashboard-data-state";
 import { Locale } from "@/config/i18n.config";
-import { DiscordGuildFetchError, getDashboardGuildsForServerComponent } from "@/lib/dashboard-guilds";
+import { DashboardAuthenticationError, DashboardReauthenticationError, DiscordGuildFetchError, getDashboardGuildsForServerComponent } from "@/lib/dashboard-guilds";
 import { isCurrentUserBotOwner } from "@/lib/admin-auth";
 import { redirect } from "next/navigation";
 import { dashboardText } from "@/components/dashboard/messages";
@@ -22,11 +22,10 @@ export default async function DashboardPage({ params }: { params: Promise<{ lang
   try {
     guilds = await getDashboardGuildsForServerComponent();
   } catch (error) {
-    if (error instanceof DiscordGuildFetchError) {
-      return <DashboardDataState language={lang} kind={error.status === 429 ? "rate-limited" : "unavailable"} />;
+    if (error instanceof DashboardAuthenticationError || error instanceof DashboardReauthenticationError || (error instanceof DiscordGuildFetchError && error.status === 401)) {
+      return <DashboardDataState language={lang} kind="reauthentication-required" retryHref="/dashboard" />;
     }
-
-    redirect("/login");
+    return <DashboardDataState language={lang} kind={error instanceof DiscordGuildFetchError && error.status === 429 ? "rate-limited" : "unavailable"} />;
   }
 
   return (
