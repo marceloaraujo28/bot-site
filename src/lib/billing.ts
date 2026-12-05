@@ -202,9 +202,16 @@ export async function activateDashboardTrial(guildId: string, discordUserId: str
     const paidSubscription = await client.query<{ id: number }>(
       `SELECT "id" FROM "BillingSubscription"
        WHERE "guildId" = $1
-         AND "provider" = ANY($2::"BillingProvider"[])
-         AND "status" = 'ACTIVE'
-         AND ("currentPeriodEnd" IS NULL OR "currentPeriodEnd" > $3)
+         AND (
+           ("provider" = ANY($2::"BillingProvider"[])
+             AND "status" = 'ACTIVE'
+             AND ("currentPeriodEnd" IS NULL OR "currentPeriodEnd" > $3))
+           OR ("provider" = ANY($2::"BillingProvider"[])
+             AND metadata->>'recurring' = 'true'
+             AND ("provider" = 'STRIPE' OR "externalSubscriptionId" NOT LIKE 'checkout:%')
+             AND "status" IN ('ACTIVE','PAST_DUE','EXPIRED')
+             AND COALESCE(metadata->'cancellation'->>'status','') <> 'CONFIRMED')
+         )
        LIMIT 1`,
       [guildId, ["STRIPE", "ASAAS"], utcTimestamp(now)],
     );

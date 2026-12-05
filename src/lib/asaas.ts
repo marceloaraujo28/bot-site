@@ -17,6 +17,7 @@ const PIX_RECONCILIATION_GRACE_MS = 5 * 60 * 1000;
 type Order = {
   id: string;
   guildId: string;
+  provider: string | null;
   discordUserId: string;
   durationMonths: number;
   amountCents: number;
@@ -91,14 +92,14 @@ function config() {
   return { environment, apiKey, url: environment === "sandbox" ? "https://api-sandbox.asaas.com/v3" : "https://api.asaas.com/v3" };
 }
 
-async function assertNoUnresolvedAsaasSubscription(client: { query: typeof databasePool.query }, guildId: string) {
+async function assertNoUnresolvedRecurringSubscription(client: { query: typeof databasePool.query }, guildId: string) {
   const active = await client.query(
     `SELECT 1 FROM "BillingSubscription"
-     WHERE "guildId" = $1 AND provider = 'ASAAS' AND metadata->>'recurring' = 'true'
-       AND "externalSubscriptionId" NOT LIKE 'checkout:%'
+     WHERE "guildId" = $1 AND provider = ANY($2::"BillingProvider"[]) AND metadata->>'recurring' = 'true'
+       AND (provider = 'STRIPE' OR "externalSubscriptionId" NOT LIKE 'checkout:%')
        AND status IN ('ACTIVE','PAST_DUE','EXPIRED')
        AND COALESCE(metadata->'cancellation'->>'status','') <> 'CONFIRMED'
-     LIMIT 1`, [guildId],
+     LIMIT 1`, [guildId, ["STRIPE", "ASAAS"]],
   );
   if (active.rowCount) throw new Error("order_in_progress");
 }
@@ -303,7 +304,7 @@ export async function createPixOrder(guildId: string, discordUserId: string, mon
     await client.query("BEGIN");
     await lockGuildBilling(client, guildId);
     await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`asaas-order:${guildId}`]);
-    await assertNoUnresolvedAsaasSubscription(client, guildId);
+    await assertNoUnresolvedRecurringSubscription(client, guildId);
     if (await hasActivePremium(client, guildId)) throw new Error("active_premium");
     // Only known, expired QR codes may leave the open set. Unknown outcomes
     // require operator reconciliation and never expire automatically.
@@ -311,6 +312,7 @@ export async function createPixOrder(guildId: string, discordUserId: string, mon
     if (existing.rows.some((candidate) => candidate.reviewState === "OPEN")) throw new Error("order_in_review");
     if (existing.rowCount) {
       order = existing.rows.find((candidate) => ["CREATING", "PENDING", "UNCERTAIN", "REVIEW"].includes(candidate.status))!;
+      if (order.provider !== "ASAAS") throw new Error("order_in_progress");
       if (order.status === "PENDING" && order.providerQrCodeId && effectiveExpiry(order).getTime() + PIX_RECONCILIATION_GRACE_MS < Date.now()) {
         // Before allowing another charge, reconcile the expired QR with the
         // provider. Any receipt waits for the webhook, even if it arrived late.
@@ -404,12 +406,13 @@ export async function createCardCheckoutOrder(guildId: string, discordUserId: st
     await client.query("BEGIN");
     await lockGuildBilling(client, guildId);
     await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`asaas-order:${guildId}`]);
-    await assertNoUnresolvedAsaasSubscription(client, guildId);
+    await assertNoUnresolvedRecurringSubscription(client, guildId);
     if (await hasActivePremium(client, guildId)) throw new Error("active_premium");
     const existing = await client.query<Order>(`SELECT * FROM "BillingPaymentOrder" WHERE "guildId" = $1 AND (status IN ('CREATING','PENDING','UNCERTAIN','REVIEW') OR "reviewState" = 'OPEN') ORDER BY "createdAt" DESC FOR UPDATE`, [guildId]);
     if (existing.rows.some((candidate) => candidate.reviewState === "OPEN")) throw new Error("order_in_review");
     if (existing.rowCount) {
       order = existing.rows.find((candidate) => ["CREATING", "PENDING", "UNCERTAIN", "REVIEW"].includes(candidate.status))!;
+      if (order.provider !== "ASAAS") throw new Error("order_in_progress");
       if (order.paymentMethod === "CREDIT_CARD" && order.status === "PENDING" && order.providerCheckoutId && effectiveExpiry(order).getTime() > Date.now() && order.discordUserId === discordUserId && order.durationMonths === months) {
         await client.query("COMMIT");
         return order;
@@ -472,7 +475,7 @@ export async function createCardCheckoutOrder(guildId: string, discordUserId: st
 }
 
 export async function getPixOrder(guildId: string, orderId: string) {
-  const result = await databasePool.query<Order>(`SELECT * FROM "BillingPaymentOrder" WHERE id = $1 AND "guildId" = $2`, [orderId, guildId]);
+  const result = await databasePool.query<Order>(`SELECT * FROM "BillingPaymentOrder" WHERE id = $1 AND "guildId" = $2 AND provider = 'ASAAS'`, [orderId, guildId]);
   return result.rows[0] ?? null;
 }
 
@@ -481,7 +484,7 @@ export async function getActivePixOrder(guildId: string) {
   try {
     await client.query("BEGIN");
     await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`asaas-order:${guildId}`]);
-    const result = await client.query<Order>(`SELECT * FROM "BillingPaymentOrder" WHERE "guildId" = $1 AND status IN ('CREATING','PENDING','UNCERTAIN','REVIEW') FOR UPDATE`, [guildId]);
+    const result = await client.query<Order>(`SELECT * FROM "BillingPaymentOrder" WHERE "guildId" = $1 AND provider = 'ASAAS' AND status IN ('CREATING','PENDING','UNCERTAIN','REVIEW') FOR UPDATE`, [guildId]);
     const order = result.rows[0];
     if (order?.paymentMethod === "PIX" && order.status === "PENDING" && order.providerQrCodeId && effectiveExpiry(order).getTime() + PIX_RECONCILIATION_GRACE_MS < Date.now()) {
       // Allow late confirmations to arrive before reconciling against Asaas.
@@ -1705,6 +1708,11 @@ async function processCorrelatedEvent(
           ? ![`checkout:${order.id}`, providerSubscriptionId].includes(row.externalSubscriptionId ?? "")
           : row.externalSubscriptionId !== providerSubscriptionId)) {
         await recordReview(client, { order, webhookId, eventType: event.event, payment, eventAt, reason: "PAYMENT_MISMATCH", financialPaymentReceived: true, canAssociatePaymentId: false, claimToken });
+        await client.query("COMMIT");
+        return null;
+      }
+      if (awaitingFirstPayment && await hasActivePremium(client, order.guildId)) {
+        await recordReview(client, { order, webhookId, eventType: event.event, payment, eventAt, reason: "ACTIVE_PREMIUM", financialPaymentReceived: true, canAssociatePaymentId, claimToken });
         await client.query("COMMIT");
         return null;
       }

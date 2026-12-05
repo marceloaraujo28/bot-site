@@ -61,3 +61,41 @@ const unavailableMessages: Record<string, string> = {
 export function planPurchaseUnavailable(locale: string): string {
   return unavailableMessages[locale] ?? unavailableMessages["en-US"];
 }
+
+const stripeMessages: Record<string, {
+  button: string;
+  cadence: [string, string, string];
+  renewalNote: string;
+  checkoutFailure: string;
+  cancelButton: string;
+  cancelConfirm: string;
+  cancelSuccess: string;
+  cancelFailure: string;
+  checking: string;
+  preparing: string;
+  save: [string, string, string];
+}> = {
+  "pt-BR": { button: "Assinar com cartão", cadence: ["Renovação mensal", "Renovação a cada 6 meses", "Renovação anual"], renewalNote: "Pagamentos recorrentes seguros com cartão pela Stripe. Cancele quando quiser.", checkoutFailure: "Não foi possível iniciar o checkout seguro. Tente novamente.", cancelButton: "Cancelar assinatura Stripe", cancelConfirm: "Cancelar a renovação automática? O Premium permanece ativo até o fim do período pago.", cancelSuccess: "Assinatura cancelada. O Premium permanece ativo até {date}.", cancelFailure: "Não foi possível cancelar a assinatura. Tente novamente.", checking: "Verificando assinatura…", preparing: "Abrindo checkout seguro…", save: ["Flexível", "Economize 23%", "Economize 25%"] },
+  "en-US": { button: "Subscribe with card", cadence: ["Renews monthly", "Renews every 6 months", "Renews yearly"], renewalNote: "Secure recurring card payments powered by Stripe. Cancel anytime.", checkoutFailure: "Unable to start secure checkout. Please try again.", cancelButton: "Cancel subscription", cancelConfirm: "Cancel automatic renewal? Premium remains active through the paid period.", cancelSuccess: "Subscription canceled. Premium remains active until {date}.", cancelFailure: "Unable to cancel the subscription right now. Please try again.", checking: "Checking subscription…", preparing: "Opening secure checkout…", save: ["Flexible", "Save 23%", "Save 25%"] },
+  "es-ES": { button: "Suscribirse con tarjeta", cadence: ["Renovación mensual", "Renovación cada 6 meses", "Renovación anual"], renewalNote: "Pagos recurrentes seguros con tarjeta a través de Stripe. Cancela cuando quieras.", checkoutFailure: "No se pudo iniciar el pago seguro. Inténtalo de nuevo.", cancelButton: "Cancelar suscripción", cancelConfirm: "¿Cancelar la renovación automática? Premium seguirá activo durante el período pagado.", cancelSuccess: "Suscripción cancelada. Premium seguirá activo hasta {date}.", cancelFailure: "No se pudo cancelar la suscripción. Inténtalo de nuevo.", checking: "Comprobando suscripción…", preparing: "Abriendo el pago seguro…", save: ["Flexible", "Ahorra 23 %", "Ahorra 25 %"] },
+  ru: { button: "Оформить подписку картой", cadence: ["Продление каждый месяц", "Продление каждые 6 месяцев", "Продление каждый год"], renewalNote: "Безопасные регулярные платежи картой через Stripe. Отменить можно в любое время.", checkoutFailure: "Не удалось открыть защищённую оплату. Попробуйте ещё раз.", cancelButton: "Отменить подписку", cancelConfirm: "Отменить автопродление? Premium останется активным до конца оплаченного периода.", cancelSuccess: "Подписка отменена. Premium активен до {date}.", cancelFailure: "Не удалось отменить подписку. Попробуйте ещё раз.", checking: "Проверяем подписку…", preparing: "Открываем защищённую оплату…", save: ["Гибкий", "Экономия 23 %", "Экономия 25 %"] },
+  pl: { button: "Subskrybuj kartą", cadence: ["Odnowienie co miesiąc", "Odnowienie co 6 miesięcy", "Odnowienie co rok"], renewalNote: "Bezpieczne cykliczne płatności kartą obsługuje Stripe. Anuluj w dowolnym momencie.", checkoutFailure: "Nie udało się rozpocząć bezpiecznej płatności. Spróbuj ponownie.", cancelButton: "Anuluj subskrypcję", cancelConfirm: "Anulować automatyczne odnowienie? Premium pozostanie aktywne do końca opłaconego okresu.", cancelSuccess: "Subskrypcja anulowana. Premium pozostaje aktywne do {date}.", cancelFailure: "Nie udało się anulować subskrypcji. Spróbuj ponownie.", checking: "Sprawdzanie subskrypcji…", preparing: "Otwieranie bezpiecznej płatności…", save: ["Elastyczny", "Oszczędzasz 23%", "Oszczędzasz 25%"] },
+  tr: { button: "Kartla abone ol", cadence: ["Her ay yenilenir", "6 ayda bir yenilenir", "Yıllık yenilenir"], renewalNote: "Stripe üzerinden güvenli ve düzenli kart ödemeleri. İstediğiniz zaman iptal edin.", checkoutFailure: "Güvenli ödeme başlatılamadı. Lütfen tekrar deneyin.", cancelButton: "Aboneliği iptal et", cancelConfirm: "Otomatik yenileme iptal edilsin mi? Premium, ödenmiş dönemin sonuna kadar etkin kalır.", cancelSuccess: "Abonelik iptal edildi. Premium {date} tarihine kadar etkin kalır.", cancelFailure: "Abonelik şu anda iptal edilemedi. Lütfen tekrar deneyin.", checking: "Abonelik kontrol ediliyor…", preparing: "Güvenli ödeme açılıyor…", save: ["Esnek", "%23 tasarruf", "%25 tasarruf"] },
+};
+
+export function stripePlanMessages(locale: string) {
+  return stripeMessages[locale] ?? stripeMessages["en-US"];
+}
+
+const stripeStatusFailures: Record<string, string> = {
+  "pt-BR": "Não foi possível verificar a assinatura Stripe. Atualize a página para tentar novamente.",
+  "en-US": "Unable to check your Stripe subscription. Refresh the page to try again.",
+  "es-ES": "No se pudo consultar la suscripción de Stripe. Actualiza la página para intentarlo de nuevo.",
+  ru: "Не удалось проверить подписку Stripe. Обновите страницу и попробуйте снова.",
+  pl: "Nie udało się sprawdzić subskrypcji Stripe. Odśwież stronę i spróbuj ponownie.",
+  tr: "Stripe aboneliği kontrol edilemedi. Tekrar denemek için sayfayı yenileyin.",
+};
+
+export function stripeStatusFailureMessage(locale: string) {
+  return stripeStatusFailures[locale] ?? stripeStatusFailures["en-US"];
+}

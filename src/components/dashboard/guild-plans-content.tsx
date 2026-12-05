@@ -3,17 +3,20 @@
 import { useDashboardGuild } from "@/components/dashboard/dashboard-guild-context";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { cardPaymentMessages, planPurchaseUnavailable, planVerificationMessage, plansMessages, premiumActiveMessage } from "./plans-messages";
+import { cardPaymentMessages, planVerificationMessage, plansMessages, premiumActiveMessage, stripePlanMessages, stripeStatusFailureMessage } from "./plans-messages";
 
 type Order = { id: string; status: string; paymentMethod: "PIX" | "CREDIT_CARD"; checkoutUrl: string | null; months: number; amountCents: number; expiresAt: string; qrPayload: string | null; qrImage: string | null };
+type StripeSubscription = { canCancel: boolean; cancelAtPeriodEnd: boolean; cancellationConfirmed: boolean; currentPeriodEnd: string | null };
 
 export function GuildPlansContent() {
   const { language, guild, billing } = useDashboardGuild();
   const text = plansMessages(language);
   const cardText = cardPaymentMessages(language);
+  const stripeText = stripePlanMessages(language);
   const verificationLabel = planVerificationMessage(language);
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
+  const pollingOrder = useRef(false);
   const [order, setOrder] = useState<Order | null>(null);
   const [busy, setBusy] = useState(false);
   const [selectedMethod, setSelectedMethod] = useState<"PIX" | "CREDIT_CARD">("PIX");
@@ -27,7 +30,13 @@ export function GuildPlansContent() {
   const [cancelingRenewal, setCancelingRenewal] = useState(false);
   const [renewalCanceled, setRenewalCanceled] = useState(false);
   const [renewalMessage, setRenewalMessage] = useState("");
+  const [stripeSubscription, setStripeSubscription] = useState<StripeSubscription | null>(null);
+  const [stripeSubscriptionLoading, setStripeSubscriptionLoading] = useState(false);
+  const [stripeSubscriptionFailed, setStripeSubscriptionFailed] = useState(false);
+  const [stripeCanceling, setStripeCanceling] = useState(false);
+  const [stripeRenewalMessage, setStripeRenewalMessage] = useState("");
   const endpoint = `/api/dashboard/guilds/${encodeURIComponent(guild.id)}/payments`;
+  const isBrazilian = language === "pt-BR";
 
   async function copyPixCode() {
     if (!order?.qrPayload) return;
@@ -41,6 +50,11 @@ export function GuildPlansContent() {
   }
 
   useEffect(() => {
+    if (!isBrazilian) {
+      setOrder(null);
+      setRestoring(false);
+      return;
+    }
     let active = true;
     setOrder(null);
     setRestoring(true);
@@ -60,7 +74,23 @@ export function GuildPlansContent() {
       .catch(() => { if (active) { setVerificationFailed(true); setError(text[0]); } })
       .finally(() => { if (active) setRestoring(false); });
     return () => { active = false; };
-  }, [endpoint, text]);
+  }, [endpoint, isBrazilian, text]);
+
+  useEffect(() => {
+    let active = true;
+    setStripeSubscription(null);
+    setStripeSubscriptionLoading(true);
+    setStripeSubscriptionFailed(false);
+    fetch(`/api/stripe/subscription?guildId=${encodeURIComponent(guild.id)}`, { cache: "no-store" })
+      .then((response) => {
+        if (!response.ok) throw new Error("unavailable");
+        return response.json() as Promise<StripeSubscription>;
+      })
+      .then((result) => { if (active) setStripeSubscription(result); })
+      .catch(() => { if (active) setStripeSubscriptionFailed(true); })
+      .finally(() => { if (active) setStripeSubscriptionLoading(false); });
+    return () => { active = false; };
+  }, [guild.id]);
 
   useEffect(() => {
     const element = dialog.current;
@@ -70,23 +100,31 @@ export function GuildPlansContent() {
   }, [modalOpen]);
 
   useEffect(() => {
+    if (!isBrazilian) return;
     if (!order || !["CREATING", "PENDING", "UNCERTAIN", "REVIEW"].includes(order.status)) return;
+    let activeEffect = true;
+    const controller = new AbortController();
     const timer = window.setInterval(() => setSeconds(Math.max(0, Math.ceil((new Date(order.expiresAt).getTime() - Date.now()) / 1000))), 1000);
     const poll = window.setInterval(async () => {
+      if (pollingOrder.current || document.hidden) return;
+      pollingOrder.current = true;
       try {
-        const response = await fetch(endpoint, { cache: "no-store" });
-        if (!response.ok) return;
+        const response = await fetch(endpoint, { cache: "no-store", signal: controller.signal });
+        if (!activeEffect || !response.ok) return;
         const active = await response.json() as Order | null;
+        if (!activeEffect) return;
         if (active) { setOrder(active); return; }
-        const finalResponse = await fetch(`${endpoint}?id=${encodeURIComponent(order.id)}`, { cache: "no-store" });
-        if (!finalResponse.ok) return;
+        const finalResponse = await fetch(`${endpoint}?id=${encodeURIComponent(order.id)}`, { cache: "no-store", signal: controller.signal });
+        if (!activeEffect || !finalResponse.ok) return;
         const updated = await finalResponse.json() as Order;
+        if (!activeEffect) return;
         setOrder(updated);
         if (updated.status === "PAID") router.refresh();
       } catch { /* Retry on the next tick. */ }
+      finally { pollingOrder.current = false; }
     }, 10000);
-    return () => { window.clearInterval(timer); window.clearInterval(poll); };
-  }, [endpoint, order, router]);
+    return () => { activeEffect = false; controller.abort(); window.clearInterval(timer); window.clearInterval(poll); };
+  }, [endpoint, isBrazilian, order, router]);
 
   async function buy(months: number, paymentMethod: "PIX" | "CREDIT_CARD" = "PIX") {
     setBusy(true); setSelectedMethod(paymentMethod); setSelectedPlanMonths(months); setError(""); setOrder(null); setModalOpen(true);
@@ -113,6 +151,28 @@ export function GuildPlansContent() {
     } finally { setBusy(false); }
   }
 
+  async function startStripeCheckout(months: number) {
+    setBusy(true);
+    setSelectedPlanMonths(months);
+    setError("");
+    let redirecting = false;
+    try {
+      const response = await fetch("/api/stripe/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ periodMonths: months, locale: language, guildId: guild.id }),
+      });
+      const result = await response.json() as { url?: string };
+      if (!response.ok || !result.url) throw new Error("checkout_failed");
+      window.location.assign(result.url);
+      redirecting = true;
+    } catch {
+      setError(stripeText.checkoutFailure);
+    } finally {
+      if (!redirecting) setBusy(false);
+    }
+  }
+
   async function cancelRenewal() {
     if (!billing.recurringSubscription || billing.recurringSubscription.cancelAtPeriodEnd || cancelingRenewal) return;
     if (!window.confirm(cardText.cancelConfirm)) return;
@@ -135,19 +195,45 @@ export function GuildPlansContent() {
     } finally { setCancelingRenewal(false); }
   }
 
+  async function cancelStripeRenewal() {
+    if (!stripeSubscription?.canCancel || stripeSubscription.cancelAtPeriodEnd || stripeCanceling) return;
+    if (!window.confirm(stripeText.cancelConfirm)) return;
+    setStripeCanceling(true);
+    setStripeRenewalMessage("");
+    try {
+      const response = await fetch("/api/stripe/cancel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ guildId: guild.id }),
+      });
+      if (!response.ok) throw new Error("cancel_failed");
+      const result = await response.json() as { cancelAtPeriodEnd: boolean; cancellationConfirmed: boolean; currentPeriodEnd: string | null };
+      setStripeSubscription({ canCancel: false, cancelAtPeriodEnd: result.cancelAtPeriodEnd, cancellationConfirmed: result.cancellationConfirmed, currentPeriodEnd: result.currentPeriodEnd });
+      setStripeRenewalMessage("");
+      router.refresh();
+    } catch {
+      setStripeRenewalMessage(stripeText.cancelFailure);
+    } finally {
+      setStripeCanceling(false);
+    }
+  }
+
   const plans = [
-    { months: 1, duration: text[4], price: "R$ 17,00", cadence: "mês", badge: text[7] },
-    { months: 6, duration: text[5], price: "R$ 90,00", cadence: "6 meses", badge: text[8] },
-    { months: 12, duration: text[6], price: "R$ 170,00", cadence: "ano", badge: text[9] },
+    { months: 1, duration: text[4], price: "R$ 17,00", amountUsd: 5, cadence: isBrazilian ? "mês" : stripeText.cadence[0], badge: isBrazilian ? text[7] : stripeText.save[0] },
+    { months: 6, duration: text[5], price: "R$ 90,00", amountUsd: 23, cadence: isBrazilian ? "6 meses" : stripeText.cadence[1], badge: isBrazilian ? text[8] : stripeText.save[1] },
+    { months: 12, duration: text[6], price: "R$ 170,00", amountUsd: 45, cadence: isBrazilian ? "ano" : stripeText.cadence[2], badge: isBrazilian ? text[9] : stripeText.save[2] },
   ];
   const pending = !!order && ["CREATING", "PENDING", "UNCERTAIN", "REVIEW"].includes(order.status);
   const activePremium = billing.plan !== "FREE" || billing.features.includes("EVENTS") || billing.features.includes("KILLBOARD");
+  const stripePeriodEnd = stripeSubscription?.currentPeriodEnd ? new Date(stripeSubscription.currentPeriodEnd).getTime() : Number.NaN;
+  const stripePremiumUntilActive = activePremium && Number.isFinite(stripePeriodEnd) && stripePeriodEnd > Date.now();
+  const showStripeRenewalStatus = Boolean(stripeRenewalMessage || stripeSubscription?.canCancel || (stripeSubscription?.cancellationConfirmed && stripePremiumUntilActive));
   const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
   return <>
     <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-300">{text[10]}</p>
     <h1 className="mt-2 text-3xl font-bold text-white sm:text-4xl">{text[11]}</h1>
-    <p className="mt-3 text-slate-400">{language === "pt-BR" ? "Eventos e killboard sem limites. Pix é pagamento único; no cartão, a renovação é automática." : planPurchaseUnavailable(language)}</p>
+    <p className="mt-3 text-slate-400">{isBrazilian ? "Eventos e killboard sem limites. Pix é pagamento único; no cartão, a renovação é automática." : stripeText.renewalNote}</p>
     {activePremium && <p role="status" className="mt-6 flex items-center gap-3 rounded-xl border border-amber-300/35 bg-amber-400/10 p-4 text-sm font-semibold text-amber-100 shadow-[0_0_24px_rgba(251,191,36,.08)]"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-amber-300/15 text-amber-300"><svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2"><path d="m3 7 4 4 5-7 5 7 4-4-2 11H5L3 7Z" /><path d="M5 21h14" /></svg></span>{premiumActiveMessage(language)}</p>}
     {pending && <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-400/30 bg-violet-500/10 p-4 text-sm text-slate-200" role="status">
       <span>{order?.paymentMethod === "CREDIT_CARD" ? cardText.pending : order?.status === "PENDING" && seconds > 0 ? text[14].replace("{time}", time) : text[15]}</span>
@@ -156,6 +242,11 @@ export function GuildPlansContent() {
     {billing.recurringSubscription && <div className="mt-4 rounded-xl border border-white/10 bg-white/[.03] p-4 text-sm text-slate-300" role="status">
       <p>{renewalCanceled || billing.recurringSubscription.cancelAtPeriodEnd ? cardText.cancelSuccess.replace("{date}", billing.recurringSubscription.currentPeriodEnd ? new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(new Date(billing.recurringSubscription.currentPeriodEnd)) : "—") : renewalMessage || cardText.renewalNote}</p>
       {!renewalCanceled && !billing.recurringSubscription.cancelAtPeriodEnd && <button type="button" onClick={cancelRenewal} disabled={cancelingRenewal} className="mt-3 rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/5 disabled:opacity-50">{cancelingRenewal ? verificationLabel : cardText.cancelButton}</button>}
+    </div>}
+    {stripeSubscriptionFailed && <p role="alert" className="mt-4 text-sm text-red-300">{stripeStatusFailureMessage(language)}</p>}
+    {showStripeRenewalStatus && <div className="mt-4 rounded-xl border border-white/10 bg-white/[.03] p-4 text-sm text-slate-300" role="status">
+      <p>{stripeRenewalMessage || (stripeSubscription?.cancellationConfirmed && stripePremiumUntilActive ? stripeText.cancelSuccess.replace("{date}", new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(new Date(stripePeriodEnd))) : stripeText.renewalNote)}</p>
+      {stripeSubscription?.canCancel && !stripeSubscription.cancelAtPeriodEnd && <button type="button" onClick={cancelStripeRenewal} disabled={stripeCanceling || stripeSubscriptionLoading} className="mt-3 rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/5 disabled:opacity-50">{stripeCanceling ? stripeText.checking : stripeText.cancelButton}</button>}
     </div>}
     {language === "pt-BR" && <div className="mt-9 grid gap-5 xl:grid-cols-3" aria-busy={restoring} aria-label={restoring ? verificationLabel : undefined}>
       {restoring ? plans.map((plan) => <PlanCardSkeleton key={plan.months} />) : plans.map((plan) => {
@@ -167,7 +258,13 @@ export function GuildPlansContent() {
         </article>;
       })}
     </div>}
-    {language === "pt-BR" && <p className="mt-4 text-center text-xs text-slate-500">{cardText.renewalNote}</p>}
+    {!isBrazilian && <div className="mt-9 grid gap-5 xl:grid-cols-3" aria-busy={busy || stripeSubscriptionLoading}>
+      {plans.map((plan) => <article key={plan.months} className="relative overflow-hidden rounded-3xl border border-white/12 bg-[#171329] p-6 shadow-2xl">
+        <div className="absolute inset-0 bg-[url('/dashboard-plans-fantasy.png')] bg-cover bg-center opacity-20" />
+        <div className="relative"><span className="rounded-full border border-white/20 px-3 py-1 text-xs font-bold">{plan.badge}</span><p className="mt-16 text-sm text-slate-300">Premium</p><h2 className="mt-1 text-3xl font-bold text-white">{plan.duration}</h2><p className="mt-4 text-3xl font-black text-white">{isBrazilian ? plan.price : new Intl.NumberFormat(language, { style: "currency", currency: "USD" }).format(plan.amountUsd)}</p><p className="mt-1 text-sm text-slate-400">{plan.cadence}</p><p className="mt-5 text-sm text-slate-200">✓ {text[17]}</p><button type="button" disabled={busy || stripeSubscriptionLoading || activePremium} aria-busy={busy && selectedPlanMonths === plan.months} onClick={() => startStripeCheckout(plan.months)} className="mt-6 w-full cursor-pointer rounded-xl bg-violet-600 px-4 py-3 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">{busy && selectedPlanMonths === plan.months ? stripeText.preparing : stripeText.button}</button></div>
+      </article>)}
+    </div>}
+    {isBrazilian && <p className="mt-4 text-center text-xs text-slate-500">{cardText.renewalNote}</p>}
     {!modalOpen && error && <p role="alert" className="mt-6 text-red-300">{error}</p>}
     {order?.status === "PAID" && !modalOpen && <p role="status" className="mt-6 font-bold text-green-400">{text[19]}</p>}
     <dialog ref={dialog} onClose={() => setModalOpen(false)} aria-labelledby="pix-title" className="m-auto max-h-[92vh] w-[min(92vw,27rem)] overflow-y-auto rounded-[1.75rem] border border-violet-300/20 bg-[#11121b] p-0 text-white shadow-[0_24px_90px_rgba(0,0,0,.65)] backdrop:bg-black/75 backdrop:backdrop-blur-sm">
