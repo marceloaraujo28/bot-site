@@ -50,7 +50,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (error instanceof DiscordGuildFetchError) {
       return NextResponse.json(
         { error: error.rateLimited ? "discord_rate_limited" : "discord_unavailable" },
-        { status: error.rateLimited ? 503 : 502, headers: error.rateLimited ? { "Retry-After": "1" } : undefined },
+        { status: error.rateLimited ? 503 : 502, headers: error.rateLimited ? { "Retry-After": String(error.retryAfterSeconds) } : undefined },
       );
     }
     console.error("Dashboard Killboard status lookup failed.");

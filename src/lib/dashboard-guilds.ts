@@ -90,7 +90,7 @@ export async function getLiveAuthorizedConfiguredGuild(request: NextRequest, gui
     throw new DashboardReauthenticationError();
   }
 
-  const guilds = await getManagedDiscordGuilds(accessToken);
+  const guilds = await getManagedDiscordGuilds(discordUserId, accessToken);
   const guild = guilds.find((candidate) => candidate.id === guildId);
   if (!guild) return null;
 

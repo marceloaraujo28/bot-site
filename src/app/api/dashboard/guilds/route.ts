@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
       if (error.rateLimited) {
         return NextResponse.json(
           { error: "discord_rate_limited" },
-          { status: 503, headers: { "Retry-After": "1" } },
+          { status: 503, headers: { "Retry-After": String(error.retryAfterSeconds) } },
         );
       }
 

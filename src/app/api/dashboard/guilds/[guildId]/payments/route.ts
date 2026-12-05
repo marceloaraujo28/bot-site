@@ -8,7 +8,10 @@ export const dynamic = "force-dynamic";
 
 function failure(error: unknown) {
   if (error instanceof DashboardAuthenticationError || error instanceof DashboardReauthenticationError) return NextResponse.json({ error: "reauthentication_required" }, { status: 401 });
-  if (error instanceof DiscordGuildFetchError) return NextResponse.json({ error: "discord_unavailable" }, { status: 503 });
+  if (error instanceof DiscordGuildFetchError) return NextResponse.json(
+    { error: error.rateLimited ? "discord_rate_limited" : "discord_unavailable" },
+    { status: error.rateLimited ? 503 : 502, headers: error.rateLimited ? { "Retry-After": String(error.retryAfterSeconds) } : undefined },
+  );
   if (error instanceof Error && ["invalid_duration", "order_in_progress", "active_premium"].includes(error.message)) return NextResponse.json({ error: error.message }, { status: 409 });
   console.error("Payment request failed.");
   return NextResponse.json({ error: "payment_unavailable" }, { status: 503 });
