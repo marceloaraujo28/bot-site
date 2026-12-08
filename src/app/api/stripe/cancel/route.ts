@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
     if (!authorized) return NextResponse.json({ error: "guild_forbidden" }, { status: 403 });
     return NextResponse.json(await cancelStripeSubscription(guildId, authorized.discordUserId));
   } catch (error) {
-    if (error instanceof DashboardAuthenticationError) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+    if (error instanceof DashboardAuthenticationError) return NextResponse.json({ error: "authentication_required" }, { status: 401 });
     if (error instanceof DashboardReauthenticationError) return NextResponse.json({ error: "reauthentication_required" }, { status: 401 });
     if (error instanceof DiscordGuildFetchError) return NextResponse.json(
       { error: error.rateLimited ? "discord_rate_limited" : "discord_unavailable" },

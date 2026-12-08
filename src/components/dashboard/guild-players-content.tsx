@@ -1,6 +1,7 @@
 "use client";
 
 import { useDashboardGuild } from "@/components/dashboard/dashboard-guild-context";
+import { notifyDashboardAuthFailure } from "@/components/dashboard/dashboard-auth-expiry";
 import { dashboardText } from "@/components/dashboard/messages";
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3, RotateCcw, Users } from "lucide-react";
 import Image from "next/image";
@@ -50,6 +51,7 @@ export function GuildPlayersContent() {
       signal: controller.signal,
     })
       .then(async (response) => {
+        if (await notifyDashboardAuthFailure(response)) throw new Error("authentication_required");
         if (!response.ok) throw new Error("players_unavailable");
         return await response.json() as PlayersResponse;
       })

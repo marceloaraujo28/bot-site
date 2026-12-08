@@ -26,6 +26,17 @@ function hasExpiredAccessToken(expiresAt: unknown) {
   return typeof expiresAt === "number" && expiresAt <= Date.now();
 }
 
+async function withDiscordReauthentication<T>(lookup: () => Promise<T>): Promise<T> {
+  try {
+    return await lookup();
+  } catch (error) {
+    if (error instanceof DiscordGuildFetchError && error.status === 401) {
+      throw new DashboardReauthenticationError();
+    }
+    throw error;
+  }
+}
+
 export async function getDashboardGuilds(request: NextRequest): Promise<DashboardGuild[]> {
   const session = await auth();
 
@@ -47,7 +58,7 @@ export async function getDashboardGuilds(request: NextRequest): Promise<Dashboar
     throw new DashboardReauthenticationError();
   }
 
-  const managedDiscordGuilds = await getCachedManagedDiscordGuilds(discordUserId, accessToken);
+  const managedDiscordGuilds = await withDiscordReauthentication(() => getCachedManagedDiscordGuilds(discordUserId, accessToken));
   const configuredGuildIds = await getConfiguredGuildIds(managedDiscordGuilds.map((guild) => guild.id));
   const installedGuildIds = await getBotInstalledGuildIds(managedDiscordGuilds.map((guild) => guild.id));
 
@@ -90,7 +101,7 @@ export async function getLiveAuthorizedConfiguredGuild(request: NextRequest, gui
     throw new DashboardReauthenticationError();
   }
 
-  const guilds = await getManagedDiscordGuilds(discordUserId, accessToken);
+  const guilds = await withDiscordReauthentication(() => getManagedDiscordGuilds(discordUserId, accessToken));
   const guild = guilds.find((candidate) => candidate.id === guildId);
   if (!guild) return null;
 

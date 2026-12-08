@@ -29,7 +29,10 @@ export const dictionary = {
   "ContributionPage": {
     "titleInitial": "💜 Yardım et",
     "titleMid": "kalmak",
-    "description": "Bu bot tamamen ücretsizdir ve topluluğun hayatını kolaylaştırmak için yaratılmıştır; ancak herhangi bir çevrimiçi hizmet gibi bunun da sunucular, veritabanı, izleme ve bakım için aylık maliyetleri vardır. Botu seviyorsanız, sık sık kullanın veya sadece bu projeyi desteklemek istiyorsanız, istediğiniz miktarda katkıda bulunmayı düşünün.",
+    "subtitle": "Topluluk için ücretsiz kaynaklar ve isteğe bağlı Premium planlar.",
+    "description": "Albion Event Bot, topluluk için ücretsiz özellikler ve isteğe bağlı Premium planlar sunar. Gönüllü katkınız altyapının, bakımın ve yeni özelliklerin geliştirilmesine yardımcı olur.",
+    "premiumNote": "Katkı isteğe bağlıdır ve Premium'u etkinleştirmez.",
+    "plansLink": "Premium planlarını inceleyin",
     "contributionString": "Yardımınız şunları yapmamıza olanak sağlar:",
     "contribuitionList": {
       "item1": "Botu 7/24 çevrimiçi tutun",
@@ -38,7 +41,12 @@ export const dictionary = {
       "item4": "Altyapı ve destek maliyetlerini karşılayın"
     },
     "pixText": "PIX aracılığıyla katkıda bulunun",
+    "pixDescription": "QR kodunu kullanın veya Pix kodunu kopyalayın.",
+    "pixAlt": "Pix katkısı için QR kodu",
+    "copyPixText": "Pix kodunu kopyala",
+    "copiedText": "Pix kodu kopyalandı",
     "paypalText": "PayPal aracılığıyla katkıda bulunun",
+    "paypalDescription": "PayPal üzerinden güvenle katkıda bulunun.",
     "finalText": "Ne kadar küçük olursa olsun her katkı büyük bir fark yaratır. 💜"
   },
   "docsLayout": {
@@ -310,7 +318,7 @@ export const dictionary = {
     "updateSellerFeeCommand": "/satici-orani-guncelle",
     "expirationDescInitital": "Botun son kullanma tarihi şu anda şu şekilde ayarlandı:",
     "expirationDescStrong": "sınırsız zaman",
-    "expirationDescFinal": "çünkü bot tamamen ücretsizdir.",
+    "expirationDescFinal": ", çünkü ücretsiz planın süresi dolmaz.",
     "eventDescriptionInitial": "Oluşturmak için",
     "eventDescriptionStrong": "etkinlik",
     "eventDescriptionFinal": ", sadece düğmeye tıklayın",
@@ -410,14 +418,14 @@ export const dictionary = {
     "privacy": "Gizlilik Politikası"
   },
   "footer": {
-    "rights": "© 2025 Albion Etkinlik Botu. Her hakkı saklıdır.",
+    "rights": "© 2027 Albion Etkinlik Botu. Her hakkı saklıdır.",
     "madeWithLove": "Geliştirme ekibi tarafından ❤️ ile yapıldı.",
     "thanksMessage": "Albion Etkinlik Botunu kullandığınız için teşekkür ederiz! Albion Online'daki yolculuğunuz bizimle daha kolay."
   },
   "SEO": {
     "home": {
       "title": "Albion Etkinlik Botu - Ganimet Bölünmesi ve Piyasa Fiyatı",
-      "description": "Otomatik Loot Split, piyasa fiyatı kontrolü ve etkinlik uyarıları içeren Albion Online için ücretsiz bot. Oyununuzu kolaylıkla optimize edin!",
+      "description": "Topluluk için ücretsiz özellikler, isteğe bağlı Premium planlar, otomatik Loot Split, piyasa fiyatı kontrolü ve etkinlik uyarıları sunan Albion Online botu.",
       "keywords": [
         "Albion Çevrimiçi bot",
         "Albion için Bot",
@@ -433,26 +441,26 @@ export const dictionary = {
   "privacyPolicy": {
     "title": "Gizlilik Politikası",
     "infoCollectedTitle": "Toplanan Bilgiler",
-    "infoCollectedText": "Kişiselleştirilmiş bir deneyim sağlamak için yalnızca Discord sunucu kimliğiniz, tercih ettiğiniz dil ve seçilen oyun sunucusu (Batı veya Doğu) gibi temel verileri topluyoruz. Bu bilgiler yalnızca botun işlevselliğini optimize etmek için kullanılır.",
+    "infoCollectedText": "Discord hesap kimliği, adı ve avatarı; sunucu kimlikleri, adları, simgeleri ve izinleri; dil ve oyun sunucusu; ayrıca etkinlikler, katılımcılar, varlık, süre, tutarlar ve Killboard için gereken verileri işleyebiliriz. Ücretli planlar için hesap, sipariş, abonelik, fatura, ödeme, iade, itiraz ve denetim kayıtlarını işleriz. Kart bilgileri Asaas ve Stripe tarafından işlenir; proje tam kart numarası veya CVV saklamaz.",
     "dataUseTitle": "Veri Kullanımı",
-    "dataUseText": "Bot özel mesajlara erişmez ve kullanıcılar adına hareket etmez. Kullanımı yetkili işlevlerle sınırlıdır ve her türlü kötü niyetli veya yetkisiz faaliyet kesinlikle yasaktır ve yasaklanmayla sonuçlanabilir.",
+    "dataUseText": "Bu verileri erişimi doğrulamak, sunucu izinlerini kontrol etmek, botu ve paneli çalıştırmak, etkinlikleri ve katılımcıları yönetmek, tutarları ve ücretleri hesaplamak, Killboard'u göstermek ve destek sağlamak için kullanırız. Ödeme verileri planların, yenilemelerin, iptallerin, iadelerin ve itirazların oluşturulması ve izlenmesi için, sağlayıcı webhook'ları da dahil olmak üzere kullanılır. Site kullanımını anlamak için analiz ölçümleri ve çerezleri kullanabiliriz. Bot özel mesajlara erişmez ve kullanıcılar adına mesaj göndermez.",
     "storageTitle": "Depolama ve Güvenlik",
-    "storageText": "Toplanan veriler, yalnızca botun çalışmasını ve fiyat kontrolü ve etkinlik yönetimi gibi hizmetlerin sunulmasını sağlamak için güvenli bir şekilde saklanır ve kullanılır.",
+    "storageText": "Verileri hizmeti işletmek, güvenliği sağlamak, destek sunmak, itirazları çözmek ve muhasebe veya yasal yükümlülükleri karşılamak için gerektiği sürece saklarız. Bot kullanılmadığında sunucunun operasyonel kayıtları silinebilir; faturalama, denetim ve işlem kayıtları gerekli oldukları sürece kalabilir. Her kategori için sabit bir süre veya otomatik silme sözü vermiyoruz. Makul kontroller uygularız ancak hiçbir çevrimiçi hizmet tüm risklere karşı bağışık değildir.",
     "userRightsTitle": "Kullanıcı Hakları",
-    "userRightsText": "İstediğiniz zaman verilerinizin kaldırılmasını talep etme hakkına sahipsiniz. Veriler, bot sunucunuzda aktif kaldığı sürece saklanacak ve her zaman veri gizliliği ve güvenliği sağlanacaktır.",
+    "userRightsText": "Yürürlükteki yasaların sağladığı ölçüde onay ve erişim, düzeltme, taşınabilirlik, silme veya itiraz talep edebilirsiniz. İşleme hakkında bilgi isteyebilir ve yasal dayanak rıza olduğunda rızayı geri çekebilirsiniz. Her talebi değerlendirir, kimliğinizi doğrulayabilir ve güvenlik, hukuki talepler, muhasebe veya yasal uyum için gerekli bilgileri saklayabiliriz. Haklarınız için celomice@gmail.com veya Discord #celoaraujo üzerinden iletişime geçin.",
     "updatesTitle": "Politika Güncellemeleri",
-    "updatesText": "Bu politikada herhangi bir değişiklik meydana gelirse, web sitemiz aracılığıyla sizi önceden bilgilendireceğiz ve hizmetlerimizi kullanmaya devam etmek için aktif onayınızı talep edeceğiz.",
+    "updatesText": "Bu politikayı hizmette, yasada veya veri işleme faaliyetlerinde yapılan değişiklikleri yansıtmak için güncelleyebiliriz. Güncel sürümü bu sayfada yayımlarız. Yasa yeni bir dayanak veya rıza gerektirirse ilgili prosedürü uygularız.",
     "disclaimerTitle": "Sorumluluk reddi beyanı",
-    "disclaimerText": "Bu bot, halka açık Albion-data-project API'sinden gelen verileri kullanır ancak Albion Online veya geliştiricilerine bağlı değildir veya bunlar tarafından desteklenmez."
+    "disclaimerText": "Discord, Asaas, Stripe, Google Analytics ve Albion Online kendi politikaları ve şartları olan üçüncü taraf hizmetleridir. Bot Albion-data-project ile ilişkili herkese açık verileri kullanır; Albion Online veya geliştiricileriyle bağlantılı ya da onlar tarafından desteklenmiş değildir. Üçüncü tarafların uygulamalarını kontrol etmeyiz ve kesintisiz hizmet garanti edemeyiz."
   },
   "terms": {
     "title": "Hizmet Şartları",
     "permissionsTitle": "Gerekli İzinler",
-    "permissionsContent": "Albion Event Bot'u Discord sunucunuza ekleyerek aşağıdaki izinleri vermeyi kabul edersiniz: `View Channels`, `Send Messages`, `Manage Channels`, `Manage Messages`, `Add Reactions`, `Read Message History`, `Connect`, `Speak`, `Embed Links`, `Use External Emojis`.",
+    "permissionsContent": "Albion Event Bot'u bir sunucuya eklerken yönetici, Discord'da istenen izinlere yetki verir. Bu izinler kanalları ve mesajları görüntüleme ve gönderme, kanalları ve mesajları yönetme, geçmişi okuma, ses kanallarına bağlanma ve konuşma, bağlantı yerleştirme, harici emojileri kullanma ve etkileşimlere yanıt vermeyi içerebilir. Kurulumu yapan kişinin bu izinleri verme yetkisi olmalıdır.",
     "restrictionsTitle": "Kullanım Kısıtlamaları",
-    "restrictionsContent": "Bot, özel mesajları okumaz veya kullanıcılar adına mesaj göndermez. Kötü niyetli, taciz edici amaçlarla veya Discord'un Hizmet Koşullarını ihlal edecek şekilde kullanılmamalıdır.",
+    "restrictionsContent": "Bot, yetkili işlevleri dışında doğrudan mesajları okumaz veya kullanıcılar adına hareket etmez. Bot kötüye kullanım, dolandırıcılık, yetkisiz otomasyon ya da Discord, Albion Online kuralları veya yürürlükteki yasaları ihlal etmek için kullanılamaz. Platformu, kullanıcıları veya üçüncü tarafları korumak için hizmeti sınırlayabilir veya askıya alabiliriz.",
     "acceptanceTitle": "Şartların Kabulü",
-    "acceptanceContent": "Botu kullanarak bu Hizmet Şartlarını kabul etmiş olursunuz. Kabul etmiyorsanız lütfen botu sunucunuzdan kaldırın.",
+    "acceptanceContent": "Bot ücretsiz özellikler ve mevcut olduğunda Premium planlar, denemeler ve gönüllü katkılar sunar. Planlar ödeme ekranında gösterildiği gibi tek seferlik veya yinelenen olabilir; ödemeler Asaas veya Stripe tarafından işlenir. Seçenek mevcutsa yenilemeyi iptal edebilirsiniz ve ödenmiş erişim ödenen dönemin sonuna kadar sürebilir. İptal veya iade talepleri, zorunlu yasal haklara saygı gösterilerek ayrı ayrı incelenir; bu hakların dışında iade sözü verilmez. İlişki, tüketicinin zorunlu haklarını sınırlamadan yürürlükteki yasaya tabidir. Hizmeti kullanarak şartları kabul edersiniz. Kabul etmiyorsanız botu kaldırın ve ödemeyi tamamlamayın.",
     "contactTitle": "Temas etmek",
     "contactContent": "Herhangi bir sorunuz, öneriniz varsa veya desteğe ihtiyacınız varsa celomice@gmail.com adresinden veya Discord üzerinden #celoaraujo adresinden e-posta yoluyla bize ulaşmaktan çekinmeyin."
   }

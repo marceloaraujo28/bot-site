@@ -27,19 +27,27 @@ export const dictionary = {
     "languagesDescription": "Elige la experiencia en tu idioma preferido."
   },
   "ContributionPage": {
-    "titleInitial": "💜 Ayuda al",
-    "titleMid": "permanecer",
-    "description": "Este bot es completamente gratuito y fue creado para hacer la vida más fácil a la comunidad, pero como cualquier servicio en línea, tiene costos mensuales por servidores, base de datos, monitoreo y mantenimiento. Si te gusta el bot, lo usas con frecuencia o simplemente quieres apoyar este proyecto, considera contribuir con cualquier cantidad.",
-    "contributionString": "Tu ayuda nos permite:",
+    "titleInitial": "💜 Apoya el desarrollo de",
+    "titleMid": "y ayúdanos a mantenerlo",
+    "subtitle": "Recursos gratuitos para la comunidad, con planes Premium opcionales para quienes quieren más.",
+    "description": "Albion Event Bot ofrece recursos gratuitos para la comunidad y planes Premium opcionales. Tu contribución voluntaria ayuda a mantener la infraestructura, el mantenimiento y el desarrollo de nuevas funciones.",
+    "premiumNote": "La contribución es voluntaria y no activa Premium.",
+    "plansLink": "Ver los planes Premium",
+    "contributionString": "Tu contribución ayuda a:",
     "contribuitionList": {
-      "item1": "Mantenga el bot en línea 24 horas al día, 7 días a la semana",
-      "item2": "Garantizar la estabilidad y las actualizaciones frecuentes",
-      "item3": "Agregar nuevas características",
-      "item4": "Cubrir los costos de infraestructura y soporte."
+      "item1": "Mantener la infraestructura y el bot disponibles",
+      "item2": "Mejorar la estabilidad y la experiencia de la comunidad",
+      "item3": "Desarrollar nuevas funciones y actualizaciones",
+      "item4": "Sostener el mantenimiento, monitoreo y soporte"
     },
     "pixText": "Contribuya a través de PIX",
+    "pixDescription": "Usa el código QR o copia el código Pix.",
+    "pixAlt": "Código QR para una contribución por Pix",
+    "copyPixText": "Copiar código Pix",
+    "copiedText": "Código Pix copiado",
     "paypalText": "Contribuir a través de PayPal",
-    "finalText": "Cada contribución, por pequeña que sea, hace una gran diferencia. 💜"
+    "paypalDescription": "Contribuye de forma segura mediante PayPal.",
+    "finalText": "Gracias por apoyar el proyecto. Cada contribución ayuda. 💜"
   },
   "docsLayout": {
     "title": "Empezando",
@@ -310,7 +318,7 @@ export const dictionary = {
     "updateSellerFeeCommand": "/actualizar-tasa-vendedor",
     "expirationDescInitital": "La caducidad del bot está actualmente configurada en",
     "expirationDescStrong": "tiempo ilimitado",
-    "expirationDescFinal": ", ya que el bot es completamente gratuito.",
+    "expirationDescFinal": ", porque el plan gratuito no caduca.",
     "eventDescriptionInitial": "para crear el",
     "eventDescriptionStrong": "evento",
     "eventDescriptionFinal": ", simplemente haz clic en el botón",
@@ -410,14 +418,14 @@ export const dictionary = {
     "privacy": "política de privacidad"
   },
   "footer": {
-    "rights": "© 2025 Bot de eventos de Albion. Reservados todos los derechos.",
+    "rights": "© 2027 Bot de eventos de Albion. Reservados todos los derechos.",
     "madeWithLove": "Hecho con ❤️ por el equipo de desarrollo.",
     "thanksMessage": "¡Gracias por utilizar Albion Event Bot! Su viaje en Albion Online es más fácil con nosotros."
   },
   "SEO": {
     "home": {
       "title": "Bot de eventos de Albion: división del botín y precio de mercado",
-      "description": "Bot gratuito para Albion Online con división automática del botín, verificación de precios de mercado y alertas de eventos. ¡Optimiza tu juego con facilidad!",
+      "description": "Bot de eventos de Albion para Albion Online con recursos gratuitos para la comunidad, planes Premium opcionales, división automática del botín, consulta de precios de mercado y alertas de eventos.",
       "keywords": [
         "Robot de Albion Online",
         "Robot para Albion",
@@ -433,26 +441,26 @@ export const dictionary = {
   "privacyPolicy": {
     "title": "política de privacidad",
     "infoCollectedTitle": "Información recopilada",
-    "infoCollectedText": "Para brindar una experiencia personalizada, recopilamos solo datos esenciales, como su ID de servidor de Discord, idioma preferido y servidor de juego seleccionado (Oeste u Este). Esta información se utiliza únicamente para optimizar la funcionalidad del bot.",
+    "infoCollectedText": "Podemos tratar el identificador, nombre y avatar de su cuenta de Discord; identificadores, nombres, iconos y permisos de sus servidores; idioma y servidor del juego; y datos necesarios para eventos, participantes, presencia, tiempo, valores y el Killboard. Para planes de pago tratamos datos de cuenta, pedido, suscripción, factura, pago, reembolso, disputa y auditoría. Los datos de tarjeta los procesan Asaas y Stripe; el proyecto no almacena el número completo de la tarjeta ni el CVV.",
     "dataUseTitle": "Uso de datos",
-    "dataUseText": "El bot no accede a mensajes privados ni actúa en nombre de los usuarios. Su uso se limita a las funcionalidades autorizadas y cualquier actividad maliciosa o no autorizada está estrictamente prohibida y puede resultar en una prohibición.",
+    "dataUseText": "Usamos estos datos para autenticar el acceso, comprobar permisos, operar el bot y el panel, gestionar eventos y participantes, calcular valores y tarifas, mostrar el Killboard y prestar soporte. Los datos de pago se usan para crear y seguir planes, renovaciones, cancelaciones, reembolsos y disputas, incluidos los webhooks de los proveedores. Podemos usar métricas y cookies de análisis para entender el uso del sitio. El bot no accede a mensajes privados ni envía mensajes en nombre de los usuarios.",
     "storageTitle": "Almacenamiento y seguridad",
-    "storageText": "Los datos recopilados se almacenan de forma segura y se utilizan exclusivamente para garantizar el funcionamiento del bot y la prestación de servicios como la verificación de precios y la gestión de eventos.",
+    "storageText": "Conservamos los datos según sea necesario para operar el servicio, mantener la seguridad, prestar soporte, resolver disputas y cumplir obligaciones contables o legales. Los registros operativos del servidor pueden eliminarse cuando el bot deja de usarse, mientras que los registros de facturación, auditoría y transacciones pueden conservarse cuando sean necesarios. No prometemos un plazo fijo ni una eliminación automática para todas las categorías. Aplicamos controles razonables, pero ningún servicio en línea está libre de riesgos.",
     "userRightsTitle": "Derechos de usuario",
-    "userRightsText": "Tiene derecho a solicitar la eliminación de sus datos en cualquier momento. Los datos se conservarán mientras el bot permanezca activo en su servidor, garantizando siempre la privacidad y seguridad de los datos.",
+    "userRightsText": "Puede solicitar confirmación y acceso, corrección, portabilidad, eliminación u oposición cuando lo permita la legislación aplicable. También puede preguntar sobre el tratamiento y retirar su consentimiento cuando sea la base legal. Evaluaremos cada solicitud, podremos verificar su identidad y conservar la información necesaria para seguridad, reclamaciones legales, contabilidad o cumplimiento. Para ejercer sus derechos, escriba a celomice@gmail.com o Discord #celoaraujo.",
     "updatesTitle": "Actualizaciones de políticas",
-    "updatesText": "Si se produce algún cambio en esta política, se lo notificaremos con antelación a través de nuestro sitio web y le solicitaremos su consentimiento activo para continuar utilizando nuestros servicios.",
+    "updatesText": "Podemos actualizar esta política para reflejar cambios en el servicio, la ley o el tratamiento de datos. Publicaremos la versión actualizada en esta página. Cuando la ley exija una nueva base legal o consentimiento, seguiremos el procedimiento aplicable.",
     "disclaimerTitle": "Descargo de responsabilidad",
-    "disclaimerText": "Este bot utiliza datos de la API pública del proyecto de datos de Albion, pero no está afiliado ni respaldado por Albion Online ni por sus desarrolladores."
+    "disclaimerText": "Discord, Asaas, Stripe, Google Analytics y Albion Online son servicios de terceros sujetos a sus propias políticas y condiciones. El bot utiliza datos públicos relacionados con Albion-data-project y no está afiliado ni respaldado por Albion Online ni sus desarrolladores. No controlamos las prácticas de terceros ni podemos garantizar un servicio ininterrumpido."
   },
   "terms": {
     "title": "Términos de servicio",
     "permissionsTitle": "Permisos requeridos",
-    "permissionsContent": "Al agregar Albion Event Bot a su servidor de Discord, acepta otorgar los siguientes permisos: `View Channels`, `Send Messages`, `Manage Channels`, `Manage Messages`, `Add Reactions`, `Read Message History`, `Connect`, `Speak`, `Embed Links`, `Use External Emojis`.",
+    "permissionsContent": "Al añadir Albion Event Bot a un servidor, el administrador autoriza los permisos solicitados en Discord, que pueden incluir ver y enviar mensajes, gestionar canales y mensajes, leer el historial, conectarse y hablar en canales de voz, insertar enlaces, usar emojis externos y responder a interacciones. Quien lo instale debe tener autoridad para conceder esos permisos.",
     "restrictionsTitle": "Restricciones de uso",
-    "restrictionsContent": "El bot no lee mensajes privados ni envía mensajes en nombre de los usuarios. No debe usarse con fines maliciosos, abusivos o en violación de los Términos de servicio de Discord.",
+    "restrictionsContent": "El bot no lee mensajes directos ni actúa en nombre de los usuarios fuera de sus funciones autorizadas. No debe utilizarse para abuso, fraude, automatización no autorizada ni para infringir las reglas de Discord, Albion Online o la legislación aplicable. Podemos limitar o suspender el servicio para proteger la plataforma, a los usuarios o a terceros.",
     "acceptanceTitle": "Aceptación de términos",
-    "acceptanceContent": "Al utilizar el bot, acepta estos Términos de servicio. Si no está de acuerdo, elimine el bot de su servidor.",
+    "acceptanceContent": "El bot ofrece funciones gratuitas y, cuando están disponibles, planes Premium, pruebas y contribuciones voluntarias. Los planes pueden ser de un solo pago o recurrentes según se indique en el checkout; Asaas o Stripe procesan los pagos. Puede cancelar la renovación cuando exista esa opción y el acceso pagado puede continuar hasta el final del periodo ya abonado. Las solicitudes de cancelación o reembolso se revisan individualmente, respetando los derechos legales obligatorios; no se promete un reembolso fuera de esos derechos. La relación se rige por la legislación aplicable sin limitar los derechos imperativos del consumidor. Al utilizar el servicio acepta estos términos. Si no está de acuerdo, elimine el bot y no complete el pago.",
     "contactTitle": "Contacto",
     "contactContent": "Si tiene alguna pregunta, sugerencia o necesita ayuda, no dude en comunicarse por correo electrónico a celomice@gmail.com o en Discord en #celoaraujo."
   }

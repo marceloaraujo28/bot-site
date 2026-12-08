@@ -29,7 +29,10 @@ export const dictionary = {
   "ContributionPage": {
     "titleInitial": "💜 Pomóż",
     "titleMid": "zostawać",
-    "description": "Ten bot jest całkowicie darmowy i został stworzony, aby ułatwić życie społeczności — ale jak każda usługa online, ma miesięczne koszty serwerów, baz danych, monitorowania i konserwacji. Jeśli podoba Ci się bot, często go używasz lub po prostu chcesz wesprzeć ten projekt, rozważ wpłatę dowolnej kwoty.",
+    "subtitle": "Darmowe zasoby dla społeczności oraz opcjonalne plany Premium.",
+    "description": "Albion Event Bot oferuje społeczności bezpłatne funkcje oraz opcjonalne plany Premium. Dobrowolna wpłata pomaga utrzymać infrastrukturę, zapewnić konserwację i rozwijać nowe funkcje.",
+    "premiumNote": "Wpłata jest dobrowolna i nie aktywuje Premium.",
+    "plansLink": "Zobacz plany Premium",
     "contributionString": "Twoja pomoc pozwala nam:",
     "contribuitionList": {
       "item1": "Utrzymuj bota online 24 godziny na dobę, 7 dni w tygodniu",
@@ -38,7 +41,12 @@ export const dictionary = {
       "item4": "Pokryj koszty infrastruktury i wsparcia"
     },
     "pixText": "Prześlij swój wkład poprzez PIX",
+    "pixDescription": "Użyj kodu QR lub skopiuj kod Pix.",
+    "pixAlt": "Kod QR wpłaty przez Pix",
+    "copyPixText": "Kopiuj kod Pix",
+    "copiedText": "Kod Pix skopiowany",
     "paypalText": "Wesprzyj poprzez PayPal",
+    "paypalDescription": "Wpłać bezpiecznie przez PayPal.",
     "finalText": "Każdy wkład, niezależnie od tego, jak mały, ma ogromne znaczenie. 💜"
   },
   "docsLayout": {
@@ -310,7 +318,7 @@ export const dictionary = {
     "updateSellerFeeCommand": "/aktualizuj-stawke-sprzedawcy",
     "expirationDescInitital": "Termin ważności bota jest obecnie ustawiony na",
     "expirationDescStrong": "nieograniczony czas",
-    "expirationDescFinal": ", ponieważ bot jest całkowicie darmowy.",
+    "expirationDescFinal": ", ponieważ darmowy plan nie wygasa.",
     "eventDescriptionInitial": "Aby utworzyć",
     "eventDescriptionStrong": "wydarzenie",
     "eventDescriptionFinal": ", po prostu kliknij przycisk",
@@ -410,14 +418,14 @@ export const dictionary = {
     "privacy": "Polityka prywatności"
   },
   "footer": {
-    "rights": "© 2025 Bot Wydarzeń Albionu. Wszelkie prawa zastrzeżone.",
+    "rights": "© 2027 Bot Wydarzeń Albionu. Wszelkie prawa zastrzeżone.",
     "madeWithLove": "Wykonane z ❤️ przez zespół programistów.",
     "thanksMessage": "Dziękujemy za korzystanie z bota wydarzenia Albion! Z nami Twoja podróż w Albion Online będzie łatwiejsza."
   },
   "SEO": {
     "home": {
       "title": "Bot wydarzenia Albionu - podział łupów i cena rynkowa",
-      "description": "Darmowy bot do Albion Online z automatycznym podziałem łupów, sprawdzaniem cen rynkowych i alertami o wydarzeniach. Zoptymalizuj swoją grę z łatwością!",
+      "description": "Bot Wydarzeń Albionu dla Albion Online z bezpłatnymi funkcjami społeczności, opcjonalnymi planami Premium, automatycznym podziałem łupów, sprawdzaniem cen rynkowych i alertami o wydarzeniach.",
       "keywords": [
         "Bot Albion Online",
         "Bot dla Albionu",
@@ -433,26 +441,26 @@ export const dictionary = {
   "privacyPolicy": {
     "title": "Polityka prywatności",
     "infoCollectedTitle": "Zebrane informacje",
-    "infoCollectedText": "Aby zapewnić spersonalizowaną obsługę, zbieramy tylko niezbędne dane, takie jak identyfikator Twojego serwera Discord, preferowany język i wybrany serwer gier (zachodni lub wschodni). Informacje te wykorzystywane są wyłącznie w celu optymalizacji funkcjonalności bota.",
+    "infoCollectedText": "Możemy przetwarzać identyfikator, nazwę i awatar konta Discord; identyfikatory, nazwy, ikony i uprawnienia serwerów; język i serwer gry; oraz dane potrzebne do obsługi wydarzeń, uczestników, obecności, czasu, wartości i Killboardu. W przypadku płatnych planów przetwarzamy dane konta, zamówienia, subskrypcji, faktury, płatności, zwrotu, sporu i audytu. Dane karty przetwarzają Asaas i Stripe; projekt nie przechowuje pełnego numeru karty ani CVV.",
     "dataUseTitle": "Wykorzystanie danych",
-    "dataUseText": "Bot nie uzyskuje dostępu do prywatnych wiadomości ani nie działa w imieniu użytkowników. Jego użycie ogranicza się do autoryzowanych funkcjonalności, a wszelkie złośliwe lub nieautoryzowane działania są surowo zabronione i mogą skutkować banem.",
+    "dataUseText": "Używamy tych danych do uwierzytelniania dostępu, sprawdzania uprawnień, obsługi bota i panelu, zarządzania wydarzeniami i uczestnikami, obliczania wartości i opłat, wyświetlania Killboardu oraz pomocy technicznej. Dane płatności służą do tworzenia i obsługi planów, odnowień, anulowań, zwrotów i sporów, w tym webhooków dostawców. Możemy używać statystyk i plików cookie analitycznych do zrozumienia korzystania z witryny. Bot nie uzyskuje dostępu do prywatnych wiadomości ani nie wysyła wiadomości w imieniu użytkowników.",
     "storageTitle": "Przechowywanie i bezpieczeństwo",
-    "storageText": "Zebrane dane są bezpiecznie przechowywane i wykorzystywane wyłącznie w celu zapewnienia działania bota i świadczenia usług, takich jak sprawdzanie cen i zarządzanie wydarzeniami.",
+    "storageText": "Przechowujemy dane tak długo, jak jest to potrzebne do działania usługi, bezpieczeństwa, pomocy, rozstrzygania sporów oraz obowiązków księgowych lub prawnych. Operacyjne dane serwera mogą zostać usunięte po zaprzestaniu korzystania z bota, natomiast dane rozliczeniowe, audytowe i transakcyjne mogą pozostać, gdy są potrzebne do tych celów. Nie obiecujemy stałego terminu ani automatycznego usuwania każdej kategorii. Stosujemy rozsądne zabezpieczenia, lecz żadna usługa online nie jest całkowicie wolna od ryzyka.",
     "userRightsTitle": "Prawa użytkownika",
-    "userRightsText": "W każdej chwili masz prawo żądać usunięcia swoich danych. Dane będą przechowywane tak długo, jak bot będzie aktywny na Twoim serwerze, zawsze zapewniając prywatność i bezpieczeństwo danych.",
+    "userRightsText": "Możesz żądać potwierdzenia i dostępu, sprostowania, przenoszenia, usunięcia lub sprzeciwu, jeśli przewiduje to obowiązujące prawo. Możesz także zapytać o przetwarzanie i wycofać zgodę, gdy jest podstawą prawną. Każdy wniosek ocenimy indywidualnie, możemy potwierdzić tożsamość i zachować informacje potrzebne do bezpieczeństwa, roszczeń, księgowości lub zgodności z prawem. W sprawie praw napisz na celomice@gmail.com lub Discord #celoaraujo.",
     "updatesTitle": "Aktualizacje zasad",
-    "updatesText": "Jeżeli nastąpią jakiekolwiek zmiany w niniejszej polityce, powiadomimy Cię z wyprzedzeniem za pośrednictwem naszej strony internetowej i poprosimy Cię o aktywną zgodę na dalsze korzystanie z naszych usług.",
+    "updatesText": "Możemy aktualizować tę politykę, aby odzwierciedlała zmiany usługi, prawa lub przetwarzania danych. Zaktualizowaną wersję opublikujemy na tej stronie. Gdy prawo wymaga nowej podstawy lub zgody, zastosujemy właściwą procedurę.",
     "disclaimerTitle": "Zastrzeżenie",
-    "disclaimerText": "Ten bot korzysta z danych z publicznego API projektu Albion-data-project, ale nie jest powiązany ani wspierany przez Albion Online lub jego twórców."
+    "disclaimerText": "Discord, Asaas, Stripe, Google Analytics i Albion Online to usługi stron trzecich podlegające ich własnym politykom i warunkom. Bot korzysta z publicznych danych związanych z Albion-data-project i nie jest powiązany ani wspierany przez Albion Online lub jego twórców. Nie kontrolujemy praktyk stron trzecich i nie gwarantujemy nieprzerwanego działania."
   },
   "terms": {
     "title": "Warunki świadczenia usług",
     "permissionsTitle": "Wymagane uprawnienia",
-    "permissionsContent": "Dodając Bota Eventowego Albion do swojego serwera Discord, wyrażasz zgodę na nadanie następujących uprawnień: `View Channels`, `Send Messages`, `Manage Channels`, `Manage Messages`, `Add Reactions`, `Read Message History`, `Connect`, `Speak`, `Embed Links`, `Use External Emojis`.",
+    "permissionsContent": "Dodając Albion Event Bot do serwera, administrator zezwala na uprawnienia żądane w Discordzie, które mogą obejmować wyświetlanie i wysyłanie wiadomości, zarządzanie kanałami i wiadomościami, odczyt historii, łączenie i mówienie na kanałach głosowych, osadzanie linków, używanie zewnętrznych emoji oraz odpowiadanie na interakcje. Osoba instalująca bota musi mieć prawo do nadania tych uprawnień.",
     "restrictionsTitle": "Ograniczenia użytkowania",
-    "restrictionsContent": "Bot nie czyta prywatnych wiadomości ani nie wysyła wiadomości w imieniu użytkowników. Nie można go używać do złośliwych, obraźliwych celów lub z naruszeniem Warunków korzystania z usługi Discord.",
+    "restrictionsContent": "Bot nie czyta wiadomości prywatnych ani nie działa w imieniu użytkowników poza autoryzowanymi funkcjami. Nie wolno go używać do nadużyć, oszustw, nieautoryzowanej automatyzacji ani naruszania zasad Discorda, Albion Online lub obowiązującego prawa. Możemy ograniczyć lub zawiesić usługę, aby chronić platformę, użytkowników lub osoby trzecie.",
     "acceptanceTitle": "Akceptacja Warunków",
-    "acceptanceContent": "Korzystając z bota zgadzasz się z niniejszym Regulaminem. Jeżeli nie wyrażasz zgody, prosimy o usunięcie bota ze swojego serwera.",
+    "acceptanceContent": "Bot oferuje funkcje bezpłatne oraz, gdy są dostępne, plany Premium, okresy próbne i dobrowolne wpłaty. Plany mogą być jednorazowe lub cykliczne zgodnie z informacją przy płatności; płatności przetwarzają Asaas lub Stripe. Możesz anulować odnowienie, gdy opcja jest dostępna, a opłacony dostęp może trwać do końca opłaconego okresu. Wnioski o anulowanie lub zwrot rozpatrujemy indywidualnie, z poszanowaniem bezwzględnie obowiązujących praw; poza tymi prawami zwrot nie jest obiecany. Relacja podlega obowiązującemu prawu bez ograniczania bezwzględnych praw konsumenta. Korzystając z usługi, akceptujesz warunki. Jeśli się nie zgadzasz, usuń bota i nie finalizuj płatności.",
     "contactTitle": "Kontakt",
     "contactContent": "Jeśli masz jakieś pytania, sugestie lub potrzebujesz wsparcia, skontaktuj się z nami za pośrednictwem poczty elektronicznej na adres celomice@gmail.com lub na Discordzie pod adresem #celoaraujo."
   }

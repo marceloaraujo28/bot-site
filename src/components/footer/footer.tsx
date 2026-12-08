@@ -55,6 +55,20 @@ export default function Footer({ lang }: { lang: Locale }) {
                 >
                   {t.navBar.contribution}
                 </Link>
+
+                <Link
+                  href={`/${lang}/terms`}
+                  className="text-gray-300 text-base font-medium hover:text-gray-400 transition-colors duration-300"
+                >
+                  {t.terms.title}
+                </Link>
+
+                <Link
+                  href={`/${lang}/privacy`}
+                  className="text-gray-300 text-base font-medium hover:text-gray-400 transition-colors duration-300"
+                >
+                  {t.privacyPolicy.title}
+                </Link>
               </nav>
             </div>
           </div>

@@ -2,6 +2,7 @@
 
 import { DashboardGuildProvider, DashboardLanguage } from "@/components/dashboard/dashboard-guild-context";
 import { DashboardTopbar } from "@/components/dashboard/dashboard-topbar";
+import { DashboardAuthExpiryHandler } from "@/components/dashboard/dashboard-auth-expiry-handler";
 import { TrialActivationButton } from "@/components/dashboard/trial-activation-button";
 import { DashboardGuild } from "@/lib/dashboard-guilds";
 import { DashboardBillingState } from "@/lib/billing";
@@ -37,6 +38,7 @@ export function DashboardGuildShell({ guild, guilds, language, user, billing, ch
 
   return (
     <DashboardGuildProvider value={{ guild, language, billing }}>
+      <DashboardAuthExpiryHandler />
       <main className="min-h-screen bg-[#090a0f] text-white">
         <DashboardTopbar language={language} user={user} guilds={guilds} selectedGuildId={guild.id} isBotOwner={isBotOwner} />
         {isPlans && !hasPremium && <div className="border-b border-violet-300/15 bg-gradient-to-r from-violet-600/25 via-fuchsia-500/15 to-amber-400/15 px-4 py-3 lg:px-8">

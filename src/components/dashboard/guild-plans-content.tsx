@@ -4,6 +4,7 @@ import { useDashboardGuild } from "@/components/dashboard/dashboard-guild-contex
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { cardPaymentMessages, planVerificationMessage, plansMessages, premiumActiveMessage, stripePlanMessages, stripeStatusFailureMessage } from "./plans-messages";
+import { notifyDashboardAuthFailure } from "./dashboard-auth-expiry";
 
 type Order = { id: string; status: string; paymentMethod: "PIX" | "CREDIT_CARD"; checkoutUrl: string | null; months: number; amountCents: number; expiresAt: string; qrPayload: string | null; qrImage: string | null };
 type StripeSubscription = { canCancel: boolean; cancelAtPeriodEnd: boolean; cancellationConfirmed: boolean; currentPeriodEnd: string | null };
@@ -59,7 +60,8 @@ export function GuildPlansContent() {
     setOrder(null);
     setRestoring(true);
     fetch(endpoint, { cache: "no-store" })
-      .then((response) => {
+      .then(async (response) => {
+        if (await notifyDashboardAuthFailure(response)) throw new Error("authentication_required");
         if (!response.ok) throw new Error("unavailable");
         return response.json() as Promise<Order | null>;
       })
@@ -82,7 +84,8 @@ export function GuildPlansContent() {
     setStripeSubscriptionLoading(true);
     setStripeSubscriptionFailed(false);
     fetch(`/api/stripe/subscription?guildId=${encodeURIComponent(guild.id)}`, { cache: "no-store" })
-      .then((response) => {
+      .then(async (response) => {
+        if (await notifyDashboardAuthFailure(response)) throw new Error("authentication_required");
         if (!response.ok) throw new Error("unavailable");
         return response.json() as Promise<StripeSubscription>;
       })
@@ -110,12 +113,12 @@ export function GuildPlansContent() {
       pollingOrder.current = true;
       try {
         const response = await fetch(endpoint, { cache: "no-store", signal: controller.signal });
-        if (!activeEffect || !response.ok) return;
+        if (!activeEffect || await notifyDashboardAuthFailure(response) || !response.ok) return;
         const active = await response.json() as Order | null;
         if (!activeEffect) return;
         if (active) { setOrder(active); return; }
         const finalResponse = await fetch(`${endpoint}?id=${encodeURIComponent(order.id)}`, { cache: "no-store", signal: controller.signal });
-        if (!activeEffect || !finalResponse.ok) return;
+        if (!activeEffect || await notifyDashboardAuthFailure(finalResponse) || !finalResponse.ok) return;
         const updated = await finalResponse.json() as Order;
         if (!activeEffect) return;
         setOrder(updated);
@@ -130,17 +133,20 @@ export function GuildPlansContent() {
     setBusy(true); setSelectedMethod(paymentMethod); setSelectedPlanMonths(months); setError(""); setOrder(null); setModalOpen(true);
     try {
       const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ months, paymentMethod }) });
+      if (await notifyDashboardAuthFailure(response)) throw new Error("authentication_required");
       if (response.status === 409) { const result = await response.json(); throw new Error(result.error === "active_premium" ? "active_premium" : "order_in_progress"); }
       if (!response.ok) throw new Error("unavailable");
       const result = await response.json() as Order;
       setOrder(result); setSeconds(Math.max(0, Math.ceil((new Date(result.expiresAt).getTime() - Date.now()) / 1000)));
       if (result.paymentMethod === "CREDIT_CARD" && result.checkoutUrl) window.location.assign(result.checkoutUrl);
     } catch (cause) {
+      if (cause instanceof Error && cause.message === "authentication_required") return;
       setError(cause instanceof Error && cause.message === "active_premium" ? text[1] : cause instanceof Error && cause.message === "order_in_progress" ? text[2] : paymentMethod === "CREDIT_CARD" ? cardText.failure : text[3]);
       // A failed request may still have created an order at the provider.
       setVerificationFailed(true);
       try {
         const activeResponse = await fetch(endpoint, { cache: "no-store" });
+        if (await notifyDashboardAuthFailure(activeResponse)) return;
         if (activeResponse.ok) {
           const active = await activeResponse.json() as Order | null;
           setOrder(active);
@@ -162,6 +168,7 @@ export function GuildPlansContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ periodMonths: months, locale: language, guildId: guild.id }),
       });
+      if (await notifyDashboardAuthFailure(response)) throw new Error("authentication_required");
       const result = await response.json() as { url?: string };
       if (!response.ok || !result.url) throw new Error("checkout_failed");
       window.location.assign(result.url);
@@ -184,6 +191,7 @@ export function GuildPlansContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ confirm: true }),
       });
+      if (await notifyDashboardAuthFailure(response)) throw new Error("authentication_required");
       if (!response.ok) throw new Error("cancel_failed");
       const result = await response.json() as { currentPeriodEnd: string | null };
       const endDate = result.currentPeriodEnd ? new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(new Date(result.currentPeriodEnd)) : "—";
@@ -206,6 +214,7 @@ export function GuildPlansContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ guildId: guild.id }),
       });
+      if (await notifyDashboardAuthFailure(response)) throw new Error("authentication_required");
       if (!response.ok) throw new Error("cancel_failed");
       const result = await response.json() as { cancelAtPeriodEnd: boolean; cancellationConfirmed: boolean; currentPeriodEnd: string | null };
       setStripeSubscription({ canCancel: false, cancelAtPeriodEnd: result.cancelAtPeriodEnd, cancellationConfirmed: result.cancellationConfirmed, currentPeriodEnd: result.currentPeriodEnd });

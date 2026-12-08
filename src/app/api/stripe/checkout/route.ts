@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
     const result = await createStripeCheckout(guildId, authorized.discordUserId, periodMonths as number, locale);
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
-    if (error instanceof DashboardAuthenticationError) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+    if (error instanceof DashboardAuthenticationError) return NextResponse.json({ error: "authentication_required" }, { status: 401 });
     if (error instanceof DashboardReauthenticationError) return NextResponse.json({ error: "reauthentication_required" }, { status: 401 });
     if (error instanceof DiscordGuildFetchError) return NextResponse.json(
       { error: error.rateLimited ? "discord_rate_limited" : "discord_unavailable" },

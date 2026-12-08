@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Swords } from "lucide-react";
 import { Locale } from "@/config/i18n.config";
 import { dashboardText } from "./messages";
+import { notifyDashboardAuthFailure } from "./dashboard-auth-expiry";
 
 type Region = "americas" | "europe" | "asia";
 type RegionStatus = {
@@ -13,6 +15,11 @@ type RegionStatus = {
 };
 
 const REGIONS: Region[] = ["americas", "europe", "asia"];
+const REGION_PATHS: Record<Region, string> = {
+  americas: "M3 4l4-2 4 1 1 3-2 2 2 2 3 1 1 3-2 2-1 4-2 2-1-4-2-3 1-3-3-2-2-1-1-2z",
+  europe: "M4 15l2-2-1-2 2-2 2 1 1-3 2 1 1-3 2-1 1 2-1 3 3 1 1 2-2 2-2-1-1 3-3-1-2 2-2-1-2 2-2-1z",
+  asia: "M3 7l3-2 3 1 2-2 4 1 2-1 3 2 1 3-2 1-1 3-3 1-1 3-2-2-2 1-2-2-3 1-2-2 1-3-2-1z",
+};
 const STALE_AFTER_MS = 2 * 60 * 1000;
 const FEED_STALE_AFTER_MS = 60 * 60 * 1000;
 
@@ -73,7 +80,7 @@ export function KillboardRegionStatus({ guildId, language }: { guildId: string; 
           cache: "no-store",
           signal: controller.signal,
         });
-        if (!response.ok) return;
+        if (await notifyDashboardAuthFailure(response) || !response.ok) return;
         const body = (await response.json()) as { regions?: RegionStatus[] };
         if (!disposed && Array.isArray(body.regions)) setRegions(body.regions);
       } catch {
@@ -99,9 +106,12 @@ export function KillboardRegionStatus({ guildId, language }: { guildId: string; 
   };
 
   return (
-    <section className="mt-6" aria-label="Killboard">
-      <h2 className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-slate-500">Killboard</h2>
-      <div className="grid gap-3 sm:grid-cols-3">
+    <section aria-labelledby="killboard-status-title">
+      <div className="mb-4 flex items-center gap-3">
+        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-violet-300"><Swords className="h-5 w-5" /></span>
+        <h2 id="killboard-status-title" className="text-lg font-bold text-white">{dashboardText(language, "Status da Killboard", "Killboard status", "Estado de Killboard", "Статус Killboard", "Status Killboard", "Killboard durumu")}</h2>
+      </div>
+      <div className="grid grid-cols-1 gap-3">
         {REGIONS.map((region) => {
           const state = regions?.find((item) => item.region === region);
           const lastSuccess = state?.lastSuccessAt ? new Date(state.lastSuccessAt).getTime() : null;
@@ -131,7 +141,7 @@ export function KillboardRegionStatus({ guildId, language }: { guildId: string; 
 
           return (
             <article key={region} className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.025] px-4 py-3">
-              <span className="truncate text-sm font-semibold text-slate-200">{labels[region]}</span>
+              <span className="flex min-w-0 items-center gap-3 text-sm font-semibold text-slate-200"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 shrink-0 text-violet-300"><path d={REGION_PATHS[region]} /></svg><span className="truncate">{labels[region]}</span></span>
               <span className="flex shrink-0 items-center gap-2 text-xs text-slate-400" aria-live="polite">
                 <span className={`h-2 w-2 rounded-full ${persistedOutage !== null || (online && feedHasNoRecentEvents) ? "bg-rose-400" : online ? "bg-emerald-400" : "bg-slate-500"}`} />
                 {statusText}

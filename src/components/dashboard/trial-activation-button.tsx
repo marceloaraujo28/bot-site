@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Locale } from "@/config/i18n.config";
 import { dashboardText } from "./messages";
+import { notifyDashboardAuthFailure } from "./dashboard-auth-expiry";
 
 type TrialActivationButtonProps = {
   guildId: string;
@@ -34,6 +35,7 @@ export function TrialActivationButton({
     setIsActivating(true);
     try {
       const response = await fetch(`/api/dashboard/guilds/${guildId}/trial`, { method: "POST" });
+      if (await notifyDashboardAuthFailure(response)) throw new Error("authentication_required");
       const data = (await response.json().catch(() => null)) as {
         activated?: boolean;
         reason?: "already_used" | "paid_subscription" | "pending_payment";
