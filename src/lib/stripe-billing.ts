@@ -3,6 +3,7 @@ import { randomUUID } from "crypto";
 import Stripe from "stripe";
 import { databasePool } from "@/lib/database";
 import { hasActivePremium, lockGuildBilling } from "@/lib/billing";
+import { configuredStripeEnvironment, stripeEnvironmentSqlLiteral, stripeModeMatches, stripeSecretKey } from "@/lib/stripe-environment";
 
 const PRICES: Record<number, number> = { 1: 500, 6: 2300, 12: 4500 };
 const PAYMENT_REVIEW_REASONS = new Set([
@@ -11,8 +12,7 @@ const PAYMENT_REVIEW_REASONS = new Set([
 ]);
 
 function stripeConfig() {
-  const secretKey = process.env.STRIPE_SECRET_KEY;
-  if (!secretKey?.startsWith("sk_test_")) throw new Error("stripe_sandbox_configuration_unavailable");
+  const secretKey = stripeSecretKey(process.env.STRIPE_SECRET_KEY);
   return new Stripe(secretKey, { timeout: 10000, maxNetworkRetries: 1 });
 }
 
@@ -63,20 +63,20 @@ type StripePaymentRisk = { chargeIds: string[]; hasRisk: boolean };
 
 async function stripePaymentRisk(stripe: Stripe, paymentIntentId: string): Promise<StripePaymentRisk> {
   const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
-  if (paymentIntent.id !== paymentIntentId || paymentIntent.livemode || paymentIntent.status !== "succeeded") {
+  if (paymentIntent.id !== paymentIntentId || !stripeModeMatches(paymentIntent.livemode) || paymentIntent.status !== "succeeded") {
     throw new Error("stripe_payment_intent_not_authoritatively_paid");
   }
   const page = await stripe.charges.list({ payment_intent: paymentIntentId, limit: 100 });
   if (page.has_more || !page.data.length) throw new Error("stripe_charge_history_incomplete");
   const charges = page.data;
-  if (charges.some((charge) => charge.livemode || id(charge.payment_intent) !== paymentIntentId)) {
+  if (charges.some((charge) => !stripeModeMatches(charge.livemode) || id(charge.payment_intent) !== paymentIntentId)) {
     throw new Error("stripe_charge_identity_mismatch");
   }
   let hasRisk = charges.some((charge) => charge.refunded || charge.amount_refunded > 0);
   const chargeIds = charges.map((charge) => charge.id);
   const disputes = await stripe.disputes.list({ payment_intent: paymentIntentId, limit: 100 });
   if (disputes.has_more) throw new Error("stripe_dispute_history_incomplete");
-  if (disputes.data.some((dispute) => dispute.livemode || id(dispute.payment_intent) !== paymentIntentId || !chargeIds.includes(id(dispute.charge) ?? ""))) {
+  if (disputes.data.some((dispute) => !stripeModeMatches(dispute.livemode) || id(dispute.payment_intent) !== paymentIntentId || !chargeIds.includes(id(dispute.charge) ?? ""))) {
     throw new Error("stripe_dispute_identity_mismatch");
   }
   if (disputes.data.some((dispute) => dispute.status !== "won")) hasRisk = true;
@@ -97,7 +97,7 @@ async function hasPendingFinancialRisk(client: { query: typeof databasePool.quer
 async function hasTerminalUnpaidCheckout(stripe: Stripe, checkoutId: string | null, orderId: string, guildId: string, expectedSubscriptionId: string | null) {
   if (!checkoutId) return false;
   const session = await stripe.checkout.sessions.retrieve(checkoutId);
-  if (session.livemode || session.metadata?.orderId !== orderId || session.metadata?.guildId !== guildId || session.client_reference_id !== orderId) {
+  if (!stripeModeMatches(session.livemode) || session.metadata?.orderId !== orderId || session.metadata?.guildId !== guildId || session.metadata?.environment !== configuredStripeEnvironment() || session.client_reference_id !== orderId) {
     throw new Error("stripe_checkout_identity_mismatch");
   }
   if (session.payment_status === "paid" || !["expired", "complete"].includes(session.status ?? "")) return false;
@@ -112,7 +112,7 @@ async function hasTerminalUnpaidCheckout(stripe: Stripe, checkoutId: string | nu
 
   if (!subscriptionId) return false;
   const subscription = await stripe.subscriptions.retrieve(subscriptionId);
-  if (subscription.id !== subscriptionId || subscription.livemode || subscription.metadata.orderId !== orderId || subscription.metadata.guildId !== guildId) {
+  if (subscription.id !== subscriptionId || !stripeModeMatches(subscription.livemode) || subscription.metadata.orderId !== orderId || subscription.metadata.guildId !== guildId) {
     throw new Error("stripe_checkout_subscription_identity_mismatch");
   }
   if (!["canceled", "incomplete_expired"].includes(subscription.status)) return false;
@@ -121,7 +121,7 @@ async function hasTerminalUnpaidCheckout(stripe: Stripe, checkoutId: string | nu
   // every invoice, not just the latest, before allowing another checkout.
   const invoices = await stripe.invoices.list({ subscription: subscriptionId, limit: 100 });
   if (invoices.has_more) return false;
-  if (invoices.data.some((invoice) => invoice.livemode || invoice.status !== "void")) return false;
+  if (invoices.data.some((invoice) => !stripeModeMatches(invoice.livemode) || invoice.status !== "void")) return false;
   return true;
 }
 
@@ -129,7 +129,7 @@ async function reconcileExpiredStripeOrder(client: { query: typeof databasePool.
   const selected = await client.query<{ id: string; status: string; providerCheckoutId: string | null; subscriptionId: number | null; externalSubscriptionId: string | null }>(
     `SELECT p.id,p.status,p."providerCheckoutId",p."subscriptionId",s."externalSubscriptionId"
      FROM "BillingPaymentOrder" p LEFT JOIN "BillingSubscription" s ON s.id=p."subscriptionId"
-     WHERE p.id=$1 AND p."guildId"=$2 AND p.provider='STRIPE' FOR UPDATE OF p`, [orderId, guildId],
+     WHERE p.id=$1 AND p."guildId"=$2 AND p.provider='STRIPE' AND p.environment=${stripeEnvironmentSqlLiteral()} FOR UPDATE OF p`, [orderId, guildId],
   );
   const order = selected.rows[0];
   if (!order || !["CREATING", "PENDING", "UNCERTAIN"].includes(order.status) || !order.subscriptionId) return false;
@@ -169,17 +169,19 @@ export async function createStripeCheckout(guildId: string, discordUserId: strin
     if (await hasActivePremium(client, guildId)) throw new Error("active_premium");
     const candidateOrders = await client.query<{ id: string; status: string }>(
       `SELECT id,status FROM "BillingPaymentOrder" WHERE "guildId"=$1
-       AND provider='STRIPE' AND status IN ('CREATING','PENDING','UNCERTAIN') ORDER BY "createdAt" FOR UPDATE`, [guildId],
+       AND provider='STRIPE' AND environment=${stripeEnvironmentSqlLiteral()} AND status IN ('CREATING','PENDING','UNCERTAIN') ORDER BY "createdAt" FOR UPDATE`, [guildId],
     );
     for (const candidate of candidateOrders.rows) await reconcileExpiredStripeOrder(client, stripe, guildId, candidate.id);
     const inFlight = await client.query(
       `SELECT 1 FROM "BillingPaymentOrder" WHERE "guildId" = $1
+       AND (provider <> 'STRIPE' OR environment=${stripeEnvironmentSqlLiteral()})
        AND (status IN ('CREATING','PENDING','UNCERTAIN','REVIEW') OR "reviewState" = 'OPEN') LIMIT 1`, [guildId],
     );
     if (inFlight.rowCount) throw new Error("order_in_progress");
     const unresolved = await client.query(
       `SELECT 1 FROM "BillingSubscription" WHERE "guildId" = $1 AND provider = ANY($2::"BillingProvider"[])
        AND metadata->>'recurring' = 'true' AND status IN ('ACTIVE','PAST_DUE','EXPIRED')
+       AND (provider='ASAAS' OR (provider='STRIPE' AND metadata->>'environment'=${stripeEnvironmentSqlLiteral()}))
        AND COALESCE(metadata->'cancellation'->>'status','') <> 'CONFIRMED' LIMIT 1`,
       [guildId, ["STRIPE", "ASAAS"]],
     );
@@ -187,21 +189,21 @@ export async function createStripeCheckout(guildId: string, discordUserId: strin
     orderId = randomUUID();
     const order = await client.query(
       `INSERT INTO "BillingPaymentOrder" (id,"guildId","discordUserId","durationMonths","amountCents",currency,provider,"paymentMethod",environment,status,"expiresAt","updatedAt")
-       VALUES ($1,$2,$3,$4,$5,'USD','STRIPE','CREDIT_CARD','sandbox','CREATING',NOW()+INTERVAL '35 minutes',NOW()) RETURNING id`,
+       VALUES ($1,$2,$3,$4,$5,'USD','STRIPE','CREDIT_CARD',${stripeEnvironmentSqlLiteral()},'CREATING',NOW()+INTERVAL '35 minutes',NOW()) RETURNING id`,
       [orderId, guildId, discordUserId, months, PRICES[months]],
     );
     if (!order.rowCount) throw new Error("order_creation_failed");
     const subscription = await client.query<{ id: number }>(
       `INSERT INTO "BillingSubscription" ("guildId",product,provider,status,"externalSubscriptionId","createdByDiscordUserId",metadata,"updatedAt")
        VALUES ($1,'BUNDLE','STRIPE','PAST_DUE',$2,$3,$4::jsonb,NOW()) RETURNING id`,
-      [guildId, `checkout:${orderId}`, discordUserId, JSON.stringify({ recurring: true, state: "AWAITING_FIRST_PAYMENT", checkoutOrderId: orderId, environment: "sandbox", durationMonths: months, amountCents: PRICES[months], currency: "USD" })],
+      [guildId, `checkout:${orderId}`, discordUserId, JSON.stringify({ recurring: true, state: "AWAITING_FIRST_PAYMENT", checkoutOrderId: orderId, environment: configuredStripeEnvironment(), durationMonths: months, amountCents: PRICES[months], currency: "USD" })],
     );
     subscriptionId = subscription.rows[0].id;
     await client.query('UPDATE "BillingPaymentOrder" SET "subscriptionId"=$2 WHERE id=$1', [orderId, subscriptionId]);
     await client.query(
       `INSERT INTO "AdminAuditLog" ("actorDiscordUserId","targetGuildId",action,reason,"afterState")
        VALUES ($1,$2,'STRIPE_ORDER_CREATED','SUBSCRIPTION_CHECKOUT',$3::jsonb)`,
-      [discordUserId, guildId, JSON.stringify({ orderId, durationMonths: months, amountCents: PRICES[months], currency: "USD", environment: "sandbox" })],
+      [discordUserId, guildId, JSON.stringify({ orderId, durationMonths: months, amountCents: PRICES[months], currency: "USD", environment: configuredStripeEnvironment() })],
     );
     await client.query("COMMIT");
   } catch (error) {
@@ -214,8 +216,8 @@ export async function createStripeCheckout(guildId: string, discordUserId: strin
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       client_reference_id: orderId,
-      metadata: { orderId, guildId, discordUserId, environment: "sandbox" },
-      subscription_data: { metadata: { orderId, guildId, discordUserId, environment: "sandbox", durationMonths: String(months) } },
+      metadata: { orderId, guildId, discordUserId, environment: configuredStripeEnvironment() },
+      subscription_data: { metadata: { orderId, guildId, discordUserId, environment: configuredStripeEnvironment(), durationMonths: String(months) } },
       line_items: [{ quantity: 1, price_data: {
         currency: "usd", unit_amount: PRICES[months],
         recurring: { interval: "month", interval_count: months },
@@ -249,6 +251,7 @@ async function findStripeSubscription(guildId: string) {
       "currentPeriodEnd" AT TIME ZONE 'UTC' AS "currentPeriodEnd",metadata FROM "BillingSubscription"
      WHERE "guildId"=$1 AND provider='STRIPE' AND product='BUNDLE' AND metadata->>'recurring'='true'
        AND "externalSubscriptionId" NOT LIKE 'checkout:%' AND status IN ('ACTIVE','PAST_DUE','EXPIRED')
+       AND metadata->>'environment'=${stripeEnvironmentSqlLiteral()}
      ORDER BY "createdAt" DESC LIMIT 1`, [guildId],
   );
   const row = result.rows[0];
@@ -279,6 +282,7 @@ export async function cancelStripeSubscription(guildId: string, discordUserId: s
       `SELECT id,"externalSubscriptionId",status::text,"cancelAtPeriodEnd","currentPeriodEnd" AT TIME ZONE 'UTC' AS "currentPeriodEnd",metadata
        FROM "BillingSubscription" WHERE "guildId"=$1 AND provider='STRIPE' AND product='BUNDLE'
        AND metadata->>'recurring'='true' AND "externalSubscriptionId" NOT LIKE 'checkout:%'
+       AND metadata->>'environment'=${stripeEnvironmentSqlLiteral()}
        AND status IN ('ACTIVE','PAST_DUE','EXPIRED')
        ORDER BY "createdAt" DESC LIMIT 1 FOR UPDATE`, [guildId],
     );
@@ -288,11 +292,11 @@ export async function cancelStripeSubscription(guildId: string, discordUserId: s
   } catch (error) { await client.query("ROLLBACK"); throw error; } finally { client.release(); }
 
   const remoteBefore = await stripe.subscriptions.retrieve(local.externalSubscriptionId);
-  if (remoteBefore.id !== local.externalSubscriptionId || remoteBefore.livemode ||
-      remoteBefore.metadata.guildId !== guildId || remoteBefore.metadata.environment !== "sandbox" ||
+  if (remoteBefore.id !== local.externalSubscriptionId || !stripeModeMatches(remoteBefore.livemode) ||
+      remoteBefore.metadata.guildId !== guildId || remoteBefore.metadata.environment !== configuredStripeEnvironment() ||
       !remoteBefore.metadata.orderId) throw new Error("stripe_subscription_identity_mismatch");
   const linkedOrder = await databasePool.query(
-    `SELECT 1 FROM "BillingPaymentOrder" WHERE id=$1 AND "subscriptionId"=$2 AND "guildId"=$3 AND provider='STRIPE' AND environment='sandbox' LIMIT 1`,
+    `SELECT 1 FROM "BillingPaymentOrder" WHERE id=$1 AND "subscriptionId"=$2 AND "guildId"=$3 AND provider='STRIPE' AND environment=${stripeEnvironmentSqlLiteral()} LIMIT 1`,
     [remoteBefore.metadata.orderId, local.id, guildId],
   );
   if (!linkedOrder.rowCount) throw new Error("stripe_subscription_identity_mismatch");
@@ -314,8 +318,8 @@ export async function cancelStripeSubscription(guildId: string, discordUserId: s
       reconciledProviderState = true;
     }
   }
-  if (remote.id !== local.externalSubscriptionId || remote.livemode ||
-      remote.metadata.guildId !== guildId || remote.metadata.environment !== "sandbox" ||
+  if (remote.id !== local.externalSubscriptionId || !stripeModeMatches(remote.livemode) ||
+      remote.metadata.guildId !== guildId || remote.metadata.environment !== configuredStripeEnvironment() ||
       (remote.status !== "canceled" && remote.cancel_at_period_end !== true)) throw new Error("stripe_cancellation_unconfirmed");
   let end = local.currentPeriodEnd;
   let cancellationConfirmed = false;
@@ -631,15 +635,15 @@ async function persistStripeRefunds(
 
 async function correlateStripeRefund(chargeSnapshot: Stripe.Charge, hook: StripeHookClaim, event: Stripe.Event, isChargeRefundedEvent: boolean, alreadyProcessed = false) {
   const stripe = stripeConfig();
-  if (chargeSnapshot.livemode) throw new Error("stripe_live_charge_rejected");
+  if (!stripeModeMatches(chargeSnapshot.livemode)) throw new Error("stripe_charge_environment_mismatch");
   let charge = await stripe.charges.retrieve(chargeSnapshot.id);
   const chargeId = charge.id;
   const paymentIntentId = id(charge.payment_intent);
   const invoiceId = id((charge as unknown as { invoice?: unknown }).invoice);
-  if (charge.livemode || !paymentIntentId || id(chargeSnapshot.payment_intent) !== paymentIntentId) throw new Error("stripe_refund_charge_identity_mismatch");
+  if (!stripeModeMatches(charge.livemode) || !paymentIntentId || id(chargeSnapshot.payment_intent) !== paymentIntentId) throw new Error("stripe_refund_charge_identity_mismatch");
   const match = await databasePool.query<{ id: string; guildId: string; status: string; reviewState: string | null; reviewReason: string | null; subscriptionId: number | null; amountCents: number; currency: string; providerPaymentId: string | null }>(
     `SELECT id,"guildId",status,"reviewState","reviewReason","subscriptionId","amountCents",currency,"providerPaymentId"
-     FROM "BillingPaymentOrder" WHERE provider='STRIPE' AND environment='sandbox'
+     FROM "BillingPaymentOrder" WHERE provider='STRIPE' AND environment=${stripeEnvironmentSqlLiteral()}
      AND (($1::text IS NOT NULL AND "providerInvoiceId"=$1) OR "providerPaymentId"=$2)
      ORDER BY "paidAt" DESC NULLS LAST LIMIT 1`, [invoiceId, paymentIntentId],
   );
@@ -652,7 +656,7 @@ async function correlateStripeRefund(chargeSnapshot: Stripe.Charge, hook: Stripe
     // Retrieve the authoritative state while holding the guild lock. Otherwise
     // concurrent deliveries can commit an older refund snapshot last.
     charge = await stripe.charges.retrieve(chargeId);
-    if (charge.livemode || id(charge.payment_intent) !== paymentIntentId) throw new Error("stripe_refund_charge_identity_mismatch");
+    if (!stripeModeMatches(charge.livemode) || id(charge.payment_intent) !== paymentIntentId) throw new Error("stripe_refund_charge_identity_mismatch");
     const page = await stripe.refunds.list({ charge: chargeId, limit: 100 });
     if (page.has_more) throw new Error("stripe_refund_history_incomplete");
     const refunds = page.data.map((refund) => ({
@@ -661,7 +665,7 @@ async function correlateStripeRefund(chargeSnapshot: Stripe.Charge, hook: Stripe
     } satisfies StripeRefundSnapshot));
     const selected = await client.query<typeof match.rows[0]>(
       `SELECT id,"guildId",status,"reviewState","reviewReason","subscriptionId","amountCents",currency,"providerPaymentId"
-       FROM "BillingPaymentOrder" WHERE id=$1 AND provider='STRIPE' AND environment='sandbox' FOR UPDATE`, [match.rows[0].id],
+       FROM "BillingPaymentOrder" WHERE id=$1 AND provider='STRIPE' AND environment=${stripeEnvironmentSqlLiteral()} FOR UPDATE`, [match.rows[0].id],
     );
     const order = selected.rows[0];
     if (!order || !order.providerPaymentId || order.providerPaymentId !== paymentIntentId || !order.subscriptionId) throw new Error("stripe_refund_order_mismatch");
@@ -697,7 +701,7 @@ async function correlateStripeRefund(chargeSnapshot: Stripe.Charge, hook: Stripe
 
 async function getStripeSubscription(idValue: string) {
   const subscription = await stripeConfig().subscriptions.retrieve(idValue);
-  if (subscription.id !== idValue || subscription.livemode) throw new Error("stripe_subscription_identity_mismatch");
+  if (subscription.id !== idValue || !stripeModeMatches(subscription.livemode)) throw new Error("stripe_subscription_identity_mismatch");
   return subscription;
 }
 
@@ -707,10 +711,12 @@ async function syncSubscription(snapshot: Stripe.Subscription, hook: StripeHookC
   const subscription = await getStripeSubscription(sid);
   const orderId = typeof subscription.metadata.orderId === "string" ? subscription.metadata.orderId : null;
   const guildId = typeof subscription.metadata.guildId === "string" ? subscription.metadata.guildId : null;
-  if (!sid || !guildId || subscription.metadata.environment !== "sandbox" || !orderId) throw new Error("stripe_subscription_metadata_invalid");
+  if (!sid || !guildId || subscription.metadata.environment !== configuredStripeEnvironment() || !orderId) throw new Error("stripe_subscription_metadata_invalid");
   const identity = await databasePool.query<{ id: number; guildId: string }>(
     `SELECT s.id,s."guildId" FROM "BillingSubscription" s JOIN "BillingPaymentOrder" p ON p.id=$2 AND p."subscriptionId"=s.id
-     WHERE s.provider='STRIPE' AND s."externalSubscriptionId" IN ($1,$3) AND s."guildId"=$4`, [sid, orderId, `checkout:${orderId}`, guildId],
+     WHERE s.provider='STRIPE' AND p.provider='STRIPE'
+       AND s.metadata->>'environment'=${stripeEnvironmentSqlLiteral()} AND p.environment=${stripeEnvironmentSqlLiteral()}
+       AND s."externalSubscriptionId" IN ($1,$3) AND s."guildId"=$4 AND p."guildId"=$4`, [sid, orderId, `checkout:${orderId}`, guildId],
   );
   if (!identity.rowCount) throw new Error("stripe_subscription_unmatched");
   const client = await databasePool.connect();
@@ -741,7 +747,7 @@ async function syncSubscription(snapshot: Stripe.Subscription, hook: StripeHookC
     const cancellation = subscription.cancel_at_period_end || subscription.status === "canceled"
       ? { status: "CONFIRMED", requestedAt: new Date().toISOString(), reason: "PROVIDER_SUBSCRIPTION_LIFECYCLE" }
       : null;
-    const metadata = { ...prior, cancellation, stripeLifecycleEventCreated: event.created, recurring: true, state: terminalUnpaidCheckout ? "CHECKOUT_EXPIRED" : !hasPaidInvoice.rowCount ? "AWAITING_FIRST_PAYMENT" : periodUnexpired ? (subscription.status === "canceled" ? "CANCELING" : "ACTIVE") : subscription.status === "canceled" ? "CANCELED" : "EXPIRED", environment: "sandbox", durationMonths: Number(subscription.metadata.durationMonths) || prior.durationMonths };
+    const metadata = { ...prior, cancellation, stripeLifecycleEventCreated: event.created, recurring: true, state: terminalUnpaidCheckout ? "CHECKOUT_EXPIRED" : !hasPaidInvoice.rowCount ? "AWAITING_FIRST_PAYMENT" : periodUnexpired ? (subscription.status === "canceled" ? "CANCELING" : "ACTIVE") : subscription.status === "canceled" ? "CANCELED" : "EXPIRED", environment: configuredStripeEnvironment(), durationMonths: Number(subscription.metadata.durationMonths) || prior.durationMonths };
     await client.query(
       `UPDATE "BillingSubscription" SET "externalSubscriptionId"=$2,"externalCustomerId"=$3,status=$4::"BillingSubscriptionStatus",
        "cancelAtPeriodEnd"=$5,metadata=$6::jsonb,"updatedAt"=NOW() WHERE id=$1`,
@@ -770,10 +776,10 @@ async function correlateInvoice(invoice: Stripe.Invoice, hook: StripeHookClaim, 
   const orderId = typeof subscription.metadata.orderId === "string" ? subscription.metadata.orderId : null;
   const guildId = typeof subscription.metadata.guildId === "string" ? subscription.metadata.guildId : null;
   const months = Number(subscription.metadata.durationMonths);
-  if (!orderId || !guildId || subscription.metadata.environment !== "sandbox" || !Object.hasOwn(PRICES, months)) {
+  if (!orderId || !guildId || subscription.metadata.environment !== configuredStripeEnvironment() || !Object.hasOwn(PRICES, months)) {
     throw new Error("stripe_invoice_identity_unmatched");
   }
-  if (!invoice.id || invoice.livemode || subscription.livemode) throw new Error("stripe_invoice_environment_mismatch");
+  if (!invoice.id || !stripeModeMatches(invoice.livemode) || !stripeModeMatches(subscription.livemode)) throw new Error("stripe_invoice_environment_mismatch");
 
   const client = await databasePool.connect();
   try {
@@ -785,12 +791,12 @@ async function correlateInvoice(invoice: Stripe.Invoice, hook: StripeHookClaim, 
       providerPaymentId: string | null; reviewState: string | null; reviewReason: string | null;
     }>(
       `SELECT id,"guildId","discordUserId","durationMonths","amountCents",currency,provider,environment,status,"subscriptionId","providerInvoiceId","providerPaymentId","reviewState","reviewReason"
-       FROM "BillingPaymentOrder" WHERE id=$1 AND provider='STRIPE' AND "guildId"=$2 FOR UPDATE`, [orderId, guildId],
+       FROM "BillingPaymentOrder" WHERE id=$1 AND provider='STRIPE' AND environment=${stripeEnvironmentSqlLiteral()} AND "guildId"=$2 FOR UPDATE`, [orderId, guildId],
     );
     const initial = selected.rows[0];
     if (!initial || !initial.subscriptionId) throw new Error("stripe_invoice_order_unmatched");
     const localSubscription = await client.query<{ id: number; externalCustomerId: string | null; currentPeriodStart: Date | null; metadata: Record<string, unknown> | null }>(
-      `SELECT id,"externalCustomerId","currentPeriodStart" AT TIME ZONE 'UTC' AS "currentPeriodStart",metadata FROM "BillingSubscription" WHERE id=$1 AND "guildId"=$2 AND provider='STRIPE' AND "externalSubscriptionId" IN ($3,$4) FOR UPDATE`,
+      `SELECT id,"externalCustomerId","currentPeriodStart" AT TIME ZONE 'UTC' AS "currentPeriodStart",metadata FROM "BillingSubscription" WHERE id=$1 AND "guildId"=$2 AND provider='STRIPE' AND metadata->>'environment'=${stripeEnvironmentSqlLiteral()} AND "externalSubscriptionId" IN ($3,$4) FOR UPDATE`,
       [initial.subscriptionId, guildId, subscriptionId, `checkout:${orderId}`],
     );
     if (!localSubscription.rowCount) throw new Error("stripe_invoice_subscription_mismatch");
@@ -814,7 +820,7 @@ async function correlateInvoice(invoice: Stripe.Invoice, hook: StripeHookClaim, 
     // The initial order owns only one invoice even when that payment needs review.
     const isInitialPayment = !initial.providerInvoiceId;
     const identityValid = initial.guildId === guildId && initial.durationMonths === months && initial.amountCents === PRICES[months]
-      && localSubscription.rows[0].metadata?.environment === "sandbox" && Number(localSubscription.rows[0].metadata?.durationMonths) === months && priceValid;
+      && localSubscription.rows[0].metadata?.environment === configuredStripeEnvironment() && Number(localSubscription.rows[0].metadata?.durationMonths) === months && priceValid;
     const amountValid = invoiceAmount === PRICES[months] && invoiceCurrency === "USD";
     const orderExpired = initial.status === "EXPIRED" || initial.status === "CANCELED";
     const hasExistingInvoice = initial.providerInvoiceId === invoice.id;
@@ -851,7 +857,7 @@ async function correlateInvoice(invoice: Stripe.Invoice, hook: StripeHookClaim, 
     let targetOrderId = initial.id;
     if (!isInitialPayment) {
       const existingRenewal = await client.query<{ id: string; status: string; reviewState: string | null; reviewReason: string | null; subscriptionId: number | null }>(
-        `SELECT id,status,"reviewState","reviewReason","subscriptionId" FROM "BillingPaymentOrder" WHERE provider='STRIPE' AND environment='sandbox' AND "providerInvoiceId"=$1 FOR UPDATE`, [invoice.id],
+        `SELECT id,status,"reviewState","reviewReason","subscriptionId" FROM "BillingPaymentOrder" WHERE provider='STRIPE' AND environment=${stripeEnvironmentSqlLiteral()} AND "providerInvoiceId"=$1 FOR UPDATE`, [invoice.id],
       );
       if (existingRenewal.rowCount) {
         const renewal = existingRenewal.rows[0];
@@ -869,7 +875,7 @@ async function correlateInvoice(invoice: Stripe.Invoice, hook: StripeHookClaim, 
       targetOrderId = randomUUID();
       await client.query(
         `INSERT INTO "BillingPaymentOrder" (id,"guildId","discordUserId","durationMonths","amountCents",currency,provider,"paymentMethod",environment,status,"subscriptionId","providerInvoiceId","providerPaymentId","paidAt","expiresAt","updatedAt")
-         VALUES ($1,$2,$3,$4,$5,$6,'STRIPE','CREDIT_CARD','sandbox','PAID',$7,$8,$9,NOW(),NOW(),NOW())`,
+         VALUES ($1,$2,$3,$4,$5,$6,'STRIPE','CREDIT_CARD',${stripeEnvironmentSqlLiteral()},'PAID',$7,$8,$9,NOW(),NOW(),NOW())`,
         [targetOrderId, guildId, initial.discordUserId, months, invoiceAmount ?? 0, invoiceCurrency || "USD", initial.subscriptionId, invoice.id, paymentIntentCollision.rowCount ? null : paymentIntent],
       );
       await client.query(`INSERT INTO "AdminAuditLog" ("actorDiscordUserId","targetGuildId",action,reason,"afterState",metadata) VALUES ('SYSTEM',$1,'STRIPE_RENEWAL_ORDER_CREATED','INVOICE_PAID',$2::jsonb,$3::jsonb)`, [guildId, JSON.stringify({ orderId: targetOrderId, subscriptionId: initial.subscriptionId, invoiceId: invoice.id }), JSON.stringify({ amountCents: invoiceAmount, currency: invoiceCurrency })]);
@@ -931,9 +937,9 @@ async function correlateInvoice(invoice: Stripe.Invoice, hook: StripeHookClaim, 
 
 async function handleInvoicePaymentPaid(payment: Stripe.InvoicePayment, hook: StripeHookClaim, event: Stripe.Event) {
   const invoiceId = id(payment.invoice);
-  if (!invoiceId || payment.livemode || payment.status !== "paid") throw new Error("stripe_invoice_payment_unmatched");
+  if (!invoiceId || !stripeModeMatches(payment.livemode) || payment.status !== "paid") throw new Error("stripe_invoice_payment_unmatched");
   const invoice = await stripeConfig().invoices.retrieve(invoiceId);
-  if (invoice.status !== "paid" || invoice.livemode) throw new Error("stripe_invoice_payment_invoice_unpaid");
+  if (invoice.status !== "paid" || !stripeModeMatches(invoice.livemode)) throw new Error("stripe_invoice_payment_invoice_unpaid");
   await correlateInvoice(invoice, hook, event);
 }
 
@@ -942,7 +948,7 @@ async function handlePaymentFailed(invoice: Stripe.Invoice, hook: StripeHookClai
   if (!subscriptionId) throw new Error("stripe_invoice_failure_without_subscription");
   const linked = await databasePool.query<{ id: number; guildId: string; orderId: string; status: string }>(
     `SELECT s.id,s."guildId",p.id AS "orderId",s.status::text AS status FROM "BillingSubscription" s JOIN "BillingPaymentOrder" p ON p."subscriptionId"=s.id
-     WHERE s.provider='STRIPE' AND s."externalSubscriptionId"=$1 ORDER BY p."paidAt" DESC NULLS LAST LIMIT 1`, [subscriptionId],
+     WHERE s.provider='STRIPE' AND s.metadata->>'environment'=${stripeEnvironmentSqlLiteral()} AND s."externalSubscriptionId"=$1 ORDER BY p."paidAt" DESC NULLS LAST LIMIT 1`, [subscriptionId],
   );
   if (!linked.rowCount) throw new Error("stripe_invoice_failure_unmatched");
   const client = await databasePool.connect();
@@ -958,11 +964,11 @@ async function handlePaymentFailed(invoice: Stripe.Invoice, hook: StripeHookClai
 async function handleCheckoutExpired(session: Stripe.Checkout.Session, hook: StripeHookClaim, event: Stripe.Event) {
   const orderId = typeof session.metadata?.orderId === "string" ? session.metadata.orderId : null;
   const guildId = typeof session.metadata?.guildId === "string" ? session.metadata.guildId : null;
-  if (!orderId || !guildId || session.livemode) throw new Error("stripe_checkout_expired_unmatched");
+  if (!orderId || !guildId || !stripeModeMatches(session.livemode) || session.metadata?.environment !== configuredStripeEnvironment()) throw new Error("stripe_checkout_expired_unmatched");
   const client = await databasePool.connect();
   try {
     await client.query("BEGIN"); await lockGuildBilling(client, guildId);
-    const order = await client.query<{ id: string; status: string; subscriptionId: number | null }>(`SELECT id,status,"subscriptionId" FROM "BillingPaymentOrder" WHERE id=$1 AND "guildId"=$2 AND provider='STRIPE' AND "providerCheckoutId"=$3 FOR UPDATE`, [orderId, guildId, session.id]);
+    const order = await client.query<{ id: string; status: string; subscriptionId: number | null }>(`SELECT id,status,"subscriptionId" FROM "BillingPaymentOrder" WHERE id=$1 AND "guildId"=$2 AND provider='STRIPE' AND environment=${stripeEnvironmentSqlLiteral()} AND "providerCheckoutId"=$3 FOR UPDATE`, [orderId, guildId, session.id]);
     if (!order.rowCount) throw new Error("stripe_checkout_expired_order_mismatch");
     const hasPaid = await client.query(`SELECT 1 FROM "BillingPaymentOrder" WHERE "subscriptionId"=(SELECT "subscriptionId" FROM "BillingPaymentOrder" WHERE id=$1) AND "providerInvoiceId" IS NOT NULL AND status='PAID' LIMIT 1`, [orderId]);
     const localSubscription = order.rows[0].subscriptionId
@@ -1022,7 +1028,7 @@ async function handleChargeRisk(eventObject: Stripe.Charge | Stripe.Dispute, hoo
   const paymentIntent = charge ? id(charge.payment_intent) : null;
   const match = await databasePool.query<{ id: string; guildId: string; status: string; reviewState: string | null; reviewReason: string | null; subscriptionId: number | null }>(
     `SELECT id,"guildId",status,"reviewState","reviewReason","subscriptionId" FROM "BillingPaymentOrder"
-     WHERE provider='STRIPE' AND environment='sandbox' AND (($1::text IS NOT NULL AND "providerInvoiceId"=$1) OR ($2::text IS NOT NULL AND "providerPaymentId"=$2))
+     WHERE provider='STRIPE' AND environment=${stripeEnvironmentSqlLiteral()} AND (($1::text IS NOT NULL AND "providerInvoiceId"=$1) OR ($2::text IS NOT NULL AND "providerPaymentId"=$2))
      ORDER BY "paidAt" DESC NULLS LAST LIMIT 1`, [invoiceId, paymentIntent],
   );
   if (!match.rowCount) throw new Error("stripe_charge_risk_unmatched");
@@ -1054,7 +1060,7 @@ async function handleChargeRisk(eventObject: Stripe.Charge | Stripe.Dispute, hoo
 }
 
 export async function processStripeEvent(event: Stripe.Event) {
-  if (event.livemode) throw new Error("stripe_live_event_rejected");
+  if (!stripeModeMatches(event.livemode)) throw new Error("stripe_event_environment_mismatch");
   const hook = await persistStripeEvent(event);
   if (hook.processed) {
     if (event.type === "charge.refunded") await correlateStripeRefund(event.data.object as Stripe.Charge, hook, event, true, true);

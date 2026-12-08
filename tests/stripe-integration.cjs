@@ -11,6 +11,7 @@ if (process.env.TEST_DB_DISPOSABLE !== 'yes' || !process.env.TEST_DATABASE_URL) 
 const testDb = new URL(process.env.TEST_DATABASE_URL);
 if (!['postgres:', 'postgresql:'].includes(testDb.protocol) || testDb.hostname !== '127.0.0.1' || testDb.port !== '61852' || testDb.pathname !== '/postgres' || testDb.username !== 'postgres' || testDb.search || testDb.hash) throw Error('Only the dedicated Stripe test container is allowed');
 process.env.DATABASE_URL = testDb.href;
+process.env.STRIPE_ENVIRONMENT = 'sandbox';
 process.env.STRIPE_SECRET_KEY = 'sk_test_local_mock';
 globalThis.fetch = async () => { throw Error('external_network_blocked'); };
 const socketConnect = net.Socket.prototype.connect;
@@ -144,7 +145,7 @@ async function run() {
   const expiredCheckoutId = `cs_expired_${tag}`;
   await pool.query('INSERT INTO "Guilds" ("guildID") VALUES ($1)', [expiredGuild]);
   await pool.query(`INSERT INTO "BillingPaymentOrder" (id,"guildId","discordUserId","durationMonths","amountCents",currency,provider,"paymentMethod",environment,status,"providerCheckoutId","expiresAt","updatedAt") VALUES ($1,$2,'tester',1,500,'USD','STRIPE','CREDIT_CARD','sandbox','PENDING',$3,NOW()+interval '1 day',NOW())`, [expiredOrder, expiredGuild, expiredCheckoutId]);
-  checkoutSessions.set(expiredCheckoutId, { id: expiredCheckoutId, livemode: false, status: 'expired', payment_status: 'unpaid', client_reference_id: expiredOrder, metadata: { orderId: expiredOrder, guildId: expiredGuild }, subscription: null });
+  checkoutSessions.set(expiredCheckoutId, { id: expiredCheckoutId, livemode: false, status: 'expired', payment_status: 'unpaid', client_reference_id: expiredOrder, metadata: { orderId: expiredOrder, guildId: expiredGuild, environment: 'sandbox' }, subscription: null });
   const expiredEvent = event('checkout.session.expired', checkoutSessions.get(expiredCheckoutId), 'checkout_expired');
   await processStripeEvent(expiredEvent);
   rows = await pool.query('SELECT status FROM "BillingPaymentOrder" WHERE id=$1', [expiredOrder]);
@@ -166,7 +167,7 @@ async function run() {
   const paidCheckoutId = `cs_paid_${tag}`;
   const paidOrder = `paid_checkout_order_${tag}`;
   await pool.query(`INSERT INTO "BillingPaymentOrder" (id,"guildId","discordUserId","durationMonths","amountCents",currency,provider,"paymentMethod",environment,status,"providerCheckoutId","expiresAt","updatedAt") VALUES ($1,$2,'tester',1,500,'USD','STRIPE','CREDIT_CARD','sandbox','PAID',$3,NOW(),NOW())`, [paidOrder, expiredGuild, paidCheckoutId]);
-  checkoutSessions.set(paidCheckoutId, { id: paidCheckoutId, livemode: false, status: 'expired', payment_status: 'unpaid', client_reference_id: paidOrder, metadata: { orderId: paidOrder, guildId: expiredGuild }, subscription: null });
+  checkoutSessions.set(paidCheckoutId, { id: paidCheckoutId, livemode: false, status: 'expired', payment_status: 'unpaid', client_reference_id: paidOrder, metadata: { orderId: paidOrder, guildId: expiredGuild, environment: 'sandbox' }, subscription: null });
   await processStripeEvent(event('checkout.session.expired', checkoutSessions.get(paidCheckoutId), 'checkout_expired_after_paid'));
   rows = await pool.query('SELECT status FROM "BillingPaymentOrder" WHERE id=$1', [paidOrder]);
   assert.equal(rows.rows[0].status, 'PAID');

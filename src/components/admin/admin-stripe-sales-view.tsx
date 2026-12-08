@@ -26,8 +26,8 @@ export function AdminStripeSalesView({ language, data, totals, page, totalPages,
     try { return new Intl.NumberFormat(language, { style: "currency", currency }).format(value); }
     catch { return `${value.toFixed(2)} ${currency}`; }
   };
-  const dashboardLink = (order: AdminStripeSale) => order.environment === "sandbox" && order.providerPaymentId && /^pi_[A-Za-z0-9]+$/.test(order.providerPaymentId)
-    ? `https://dashboard.stripe.com/test/payments/${encodeURIComponent(order.providerPaymentId)}` : null;
+  const dashboardLink = (order: AdminStripeSale) => order.providerPaymentId && /^pi_[A-Za-z0-9]+$/.test(order.providerPaymentId)
+    ? `${order.environment === "production" ? "https://dashboard.stripe.com" : "https://dashboard.stripe.com/test"}/payments/${encodeURIComponent(order.providerPaymentId)}` : null;
   const label = (value: string | null | undefined) => value?.replaceAll("_", " ") || "—";
   const disputeLabel = (value: AdminStripeSale["disputeStatus"]) => {
     if (value === "IN_PROGRESS") return t("Contestação em andamento", "Dispute in progress", "Disputa en curso", "Спор рассматривается", "Spór w toku", "İtiraz sürüyor");
@@ -101,7 +101,7 @@ export function AdminStripeSalesView({ language, data, totals, page, totalPages,
             </dl>
             {order.reviewNotes && <p className="rounded-lg border border-amber-300/10 bg-amber-300/[.03] p-3 text-sm text-amber-100/80">{order.reviewNotes.slice(0, 1000)}</p>}
             {order.reviewState === "OPEN" && <AdminStripeReviewAction orderId={order.id} language={language} />}
-            {outbound && <a href={outbound} target="_blank" rel="noopener noreferrer" className="inline-flex rounded-lg border border-violet-300/20 px-3 py-2 text-xs font-semibold text-violet-100 hover:bg-violet-300/5">{t("Abrir pagamento no Stripe (test)", "Open payment in Stripe (test)", "Abrir pago en Stripe (test)", "Открыть платёж в Stripe (тест)", "Otwórz płatność w Stripe (test)", "Stripe'ta ödemeyi aç (test)")}</a>}
+            {outbound && <a href={outbound} target="_blank" rel="noopener noreferrer" className="inline-flex rounded-lg border border-violet-300/20 px-3 py-2 text-xs font-semibold text-violet-100 hover:bg-violet-300/5">{t("Abrir pagamento no Stripe", "Open payment in Stripe", "Abrir pago en Stripe", "Открыть платёж в Stripe", "Otwórz płatność w Stripe", "Stripe'ta ödemeyi aç")}</a>}
             <div className="rounded-xl border border-white/8">
               <h3 className="border-b border-white/8 px-4 py-3 text-sm font-bold text-white">{t("Linha do tempo", "Timeline", "Cronología", "Хронология", "Oś czasu", "Zaman çizelgesi")}</h3>
               {order.timeline.length ? <ol className="divide-y divide-white/6">{order.timeline.map((event, index) => <li key={String(event.key ?? index)} className="grid gap-1 px-4 py-3 sm:grid-cols-[150px_minmax(0,1fr)]">
