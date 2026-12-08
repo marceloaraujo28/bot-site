@@ -18,8 +18,7 @@ export default function SetupPage({ params }: { params: Promise<{ lang: Locale }
           {t.docsSetup.channelsText}
         </Link>{" "}
         {t.docsSetup.descriptionFinal}
-        <code className="bg-gray-800 px-2 py-1 rounded text-sm">{t.docsSetup.ptText}</code> e{" "}
-        <code className="bg-gray-800 px-2 py-1 rounded text-sm">{t.docsSetup.enText}</code>
+        <code className="bg-gray-800 px-2 py-1 rounded text-sm">Português, English, Español, Русский, Polski, Türkçe</code>
       </p>
 
       <h2 className="text-xl font-semibold mt-6">

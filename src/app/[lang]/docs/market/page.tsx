@@ -37,7 +37,7 @@ export default function MarketPage({ params }: { params: Promise<{ lang: Locale 
 
       <p>
         {t.docsMarketPage.tipsInitial} <code className="bg-gray-800 px-2 py-1 rounded text-sm">TAB</code>{" "}
-        {t.docsMarketPage.tipsMid} <code className="bg-gray-800 px-2 py-1 rounded text-sm">/preco</code>
+        {t.docsMarketPage.tipsMid} <code className="bg-gray-800 px-2 py-1 rounded text-sm">{t.docsMarketPage.descriptionCode}</code>
         {t.docsMarketPage.tipsFinal}
       </p>
 
