@@ -42,6 +42,11 @@ export default function PrivacyPolicyPage({ params }: { params: Promise<{ lang: 
           <h2 className="text-xl font-semibold text-amber-400 mb-2">{t.privacyPolicy.disclaimerTitle}</h2>
           <p>{t.privacyPolicy.disclaimerText}</p>
         </div>
+
+        <div>
+          <h2 className="text-xl font-semibold text-amber-400 mb-2">{t.terms.contactTitle}</h2>
+          <p>{t.terms.contactContent}</p>
+        </div>
       </div>
     </section>
   );

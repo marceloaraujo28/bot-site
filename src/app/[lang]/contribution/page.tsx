@@ -2,6 +2,7 @@
 
 import { use, useEffect, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { getDictionaryClient } from "@/dictionaries/client";
 import { Locale } from "@/config/i18n.config";
 
@@ -9,16 +10,16 @@ export default function ContributionPage({ params }: { params: Promise<{ lang: L
   const { lang } = use(params);
   const t = getDictionaryClient(lang);
 
-  const [copyText, setCopyText] = useState("Copiar código do QR Code");
+  const [copied, setCopied] = useState(false);
 
-  const handleClick = () => {
+  const handleClick = async () => {
     const codigoPix =
       "00020126580014BR.GOV.BCB.PIX0136d285bbea-bb6d-4a5a-8711-9cbd47a14aaa5204000053039865802BR5922Marcelo Messias Araujo6009SAO PAULO62140510gLjxiK7ZOj63040767";
-    navigator.clipboard.writeText(codigoPix);
-    setCopyText("Copiado");
+    await navigator.clipboard.writeText(codigoPix);
+    setCopied(true);
 
     setTimeout(() => {
-      setCopyText("Copiar código do QR Code");
+      setCopied(false);
     }, 3000);
   };
 
@@ -57,47 +58,63 @@ export default function ContributionPage({ params }: { params: Promise<{ lang: L
   }, []);
 
   return (
-    <section className="min-h-screen flex flex-col items-center p-5">
-      <h1 className="text-3xl font-bold text-white text-center">
+    <section className="min-h-screen px-4 py-10 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-6xl">
+      <header className="mx-auto max-w-3xl text-center">
+      <p className="text-xs font-bold uppercase tracking-[0.24em] text-violet-300">Albion Event Bot</p>
+      <h1 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">
         {t.ContributionPage.titleInitial} <span className="text-indigo-500">Albion Event Bot</span>{" "}
         {t.ContributionPage.titleMid} <span className="text-green-400">Online</span>
       </h1>
+      <p className="mt-4 text-base leading-7 text-slate-400">{t.ContributionPage.subtitle}</p>
+      </header>
 
-      <div className="mt-6 bg-[#221f41] border border-[#332f5d] p-8 rounded-xl shadow-md w-full max-w-4xl">
-        <p className="text-gray-200 text-lg text-left mx-auto max-w-3xl">
-          {t.ContributionPage.description} <strong>{t.ContributionPage.contributionString}</strong>
-        </p>
+      <div className="mx-auto mt-8 w-full max-w-5xl rounded-3xl border border-violet-200/10 bg-gradient-to-br from-[#211d3f] via-[#17172b] to-[#11131d] p-5 shadow-[0_24px_80px_rgba(73,45,146,0.18)] sm:p-8">
+        <div className="mx-auto max-w-3xl text-center">
+          <p className="text-base leading-7 text-slate-200 sm:text-lg">{t.ContributionPage.description}</p>
+          <p className="mt-4 text-sm leading-6 text-slate-300" role="note">
+            {t.ContributionPage.premiumNote}{" "}
+            <Link href="/dashboard" className="font-semibold text-violet-300 underline decoration-violet-300/40 underline-offset-4 transition hover:text-violet-200">
+              {t.ContributionPage.plansLink}
+            </Link>
+          </p>
+        </div>
 
-        <ul className="mt-5 list-disc list-inside text-base text-amber-300 space-y-1 text-left max-w-3xl mx-auto">
+        <div className="mx-auto mt-8 max-w-3xl">
+        <p className="text-sm font-bold uppercase tracking-[0.18em] text-amber-300">{t.ContributionPage.contributionString}</p>
+        <ul className="mt-4 grid list-disc gap-x-8 gap-y-3 pl-5 text-sm leading-6 text-slate-200 marker:text-violet-400 sm:grid-cols-2">
           <li>{t.ContributionPage.contribuitionList.item1}</li>
           <li>{t.ContributionPage.contribuitionList.item2}</li>
           <li>{t.ContributionPage.contribuitionList.item3}</li>
           <li>{t.ContributionPage.contribuitionList.item4}</li>
         </ul>
+        </div>
 
-        {/* Caixa com PIX e PayPal lado a lado */}
-        <div className="mt-10 flex flex-col md:flex-row gap-6 justify-center">
-          {/* Caixa PIX */}
-          <div className="flex-1 border border-[#332f5d] p-6 rounded-lg text-center">
-            <h3 className="text-lg font-semibold text-amber-400 mb-4">{t.ContributionPage.pixText}</h3>
-            <Image alt="QR Code PIX" src="/transferirPix.png" width={250} height={100} className="mx-auto" />
+        <div className="mt-10 grid gap-5 md:grid-cols-2">
+          <div className="rounded-2xl border border-white/10 bg-black/10 p-6 text-center">
+            <h2 className="text-lg font-semibold text-amber-300">{t.ContributionPage.pixText}</h2>
+            <p className="mt-2 text-sm text-slate-400">{t.ContributionPage.pixDescription}</p>
+            <Image alt={t.ContributionPage.pixAlt} src="/transferirPix.png" width={250} height={250} className="mx-auto mt-5 rounded-lg bg-white p-2" />
 
             <button
+              type="button"
               onClick={() => handleClick()}
-              className="mt-4 px-4 py-2 bg-[#1a1832] text-white rounded hover:bg-amber-500 transition cursor-pointer"
+              aria-live="polite"
+              className="mt-5 rounded-xl bg-[#1a1832] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
             >
-              {copyText}
+              {copied ? t.ContributionPage.copiedText : t.ContributionPage.copyPixText}
             </button>
           </div>
 
-          {/* Caixa PayPal */}
-          <div className="flex-1 border border-[#332f5d] p-6 rounded-lg text-center">
-            <h3 className="text-lg font-semibold text-blue-400 mb-4">{t.ContributionPage.paypalText}</h3>
-            <div id="paypal-donate-button" className="flex justify-center"></div>
+          <div className="rounded-2xl border border-white/10 bg-black/10 p-6 text-center">
+            <h2 className="text-lg font-semibold text-sky-300">{t.ContributionPage.paypalText}</h2>
+            <p className="mt-2 text-sm text-slate-400">{t.ContributionPage.paypalDescription}</p>
+            <div id="paypal-donate-button" className="mt-8 flex min-h-12 items-center justify-center" aria-label={t.ContributionPage.paypalText}></div>
           </div>
         </div>
 
-        <p className="text-gray-400 text-sm text-center mt-6">{t.ContributionPage.finalText}</p>
+        <p className="mt-8 text-center text-sm text-slate-400">{t.ContributionPage.finalText}</p>
+      </div>
       </div>
     </section>
   );

@@ -4,15 +4,15 @@ import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { use, useEffect, useState } from "react";
 import Breadcrumb from "@/components/breadcrumb/breadcrumb";
-import { Locale } from "@/config/i18n.config";
 import { getDictionaryClient } from "@/dictionaries/client";
+import { isLocale } from "@/config/i18n.config";
 
 export default function DocsLayout({
   children,
   params,
 }: Readonly<{
   children: React.ReactNode;
-  params: Promise<{ lang: Locale }>;
+  params: Promise<{ lang: string }>;
 }>) {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -21,7 +21,8 @@ export default function DocsLayout({
   };
 
   const { lang } = use(params);
-  const t = getDictionaryClient(lang);
+  const language = isLocale(lang) ? lang : "en-US";
+  const t = getDictionaryClient(language);
 
   useEffect(() => {
     document.body.style.overflow = isOpen ? "hidden" : "";
@@ -72,6 +73,11 @@ export default function DocsLayout({
                 <li>
                   <Link href="/docs/channels" onClick={() => setIsOpen(false)}>
                     {t.docsLayout.channelsText}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/docs/killboard" onClick={() => setIsOpen(false)}>
+                    {t.docsLayout.killboardText}
                   </Link>
                 </li>
               </ul>

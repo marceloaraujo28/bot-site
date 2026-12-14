@@ -1,11 +1,15 @@
 export const enUs = {
   HomePage: {
     title: "Albion Event Bot",
-    description: "A bot to help you loot split and check market prices in Albion Online.",
-    subtitle: "Loot split fairly and quickly with your friends!",
+    heroBadge: "A complete toolkit for your guild",
+    description: "Organize events, follow battles, and check market prices in Albion Online.",
+    subtitle: "Events, Killboard, and guild tools in one place.",
     addToDiscord: "Add to Discord",
     makeDonation: "Make a Donation",
+    exploreFeatures: "Explore the features",
     aboutBot: "About the Bot",
+    featuresEyebrow: "Built for Albion guilds",
+    featuresDescription: "Organize your guild on Discord with tools for every step — from events to their history.",
     splitLoot: "Loot Split",
     splitLootDescription:
       "Create events, track player participation, and simulate loot splitting based on each one's participation time — all quickly and fairly.",
@@ -14,31 +18,46 @@ export const enUs = {
     balanceManagement: "Balance Management",
     balanceManagementDescription:
       "Track the amounts owed to each player after the event, record deposits, withdrawals, and keep your guild's balance always organized.",
+    killboard: "Killboard",
+    killboardDescription: "Track player, guild, and alliance kills and deaths, with notifications organized in your server's channels.",
+    dashboard: "Events Dashboard",
+    dashboardDescription: "Review recent events, duration, participants, and recorded values for your guild in a dedicated dashboard.",
     multilingual: "Multilingual",
     multilingualDescription:
       "The bot speaks your language! Multi-language support makes it easy for players from all over the world.",
+    languagesTitle: "Available in six languages",
+    languagesDescription: "Choose the experience in your preferred language.",
   },
   ContributionPage: {
-    titleInitial: "💜 Help the",
-    titleMid: "stay",
+    titleInitial: "💜 Support the development of",
+    titleMid: "and help keep it",
+    subtitle: "Free community resources, with optional Premium plans for those who want more.",
     description:
-      " This bot is completely free and was created to make life easier for the community — but like any online service, it has monthly costs for servers, database, monitoring, and maintenance. If you like the bot, use it often, or simply want to support this project, consider contributing any amount.",
-    contributionString: "Your help allows us to:",
+      "Albion Event Bot provides free community resources and optional Premium plans. Your voluntary contribution helps us maintain infrastructure, handle maintenance, and build new features.",
+    premiumNote: "Contributions are voluntary and do not activate Premium.",
+    plansLink: "Explore Premium plans",
+    contributionString: "Your contribution helps us:",
     contribuitionList: {
-      item1: "Keep the bot online 24/7",
-      item2: "Ensure stability and frequent updates",
-      item3: "Add new features",
-      item4: "Cover infrastructure and support costs",
+      item1: "Keep the infrastructure and bot available",
+      item2: "Improve stability and the community experience",
+      item3: "Build new features and updates",
+      item4: "Sustain maintenance, monitoring, and support",
     },
     pixText: "Contribute via PIX",
+    pixDescription: "Use the QR code or copy the Pix code.",
+    pixAlt: "QR code for a Pix contribution",
+    copyPixText: "Copy Pix code",
+    copiedText: "Pix code copied",
     paypalText: "Contribute via PayPal",
-    finalText: "Every contribution, no matter how small, makes a big difference. 💜",
+    paypalDescription: "Contribute securely through PayPal.",
+    finalText: "Thank you for supporting the project. Every contribution helps. 💜",
   },
   docsLayout: {
     title: "Getting Started",
     instalationText: "Bot Installation",
     setupText: "Setup",
     channelsText: "Channels",
+    killboardText: "Killboard",
     howToUseText: "How to use",
     createEventText: "Create Event",
     participateEventText: "Join Event",
@@ -107,6 +126,22 @@ export const enUs = {
     ChannelCard1Desc: "Category where the bot creates voice rooms for ongoing events.",
     ChannelCard2Title: "📦 Finished Events",
     ChannelCard2Desc: "Category where event rooms are moved after they end.",
+  },
+  docsKillboard: {
+    title: "Killboard",
+    intro: "The Killboard tracks combat events and posts notifications to configured channels for tracked names.",
+    setupTitle: "Setup",
+    setup: "Use /killboard-setup and provide the type and name of the initial tracker. The command creates a killboard category with one kills channel and one deaths channel, and activates that tracker in both channels. Only the server owner can manage the Killboard.",
+    channelsTitle: "Kills and deaths channels",
+    channels: "The kill channel receives events where the tracked name appears as the attacker (killer). The death channel receives events where it appears as the victim. Run tracker commands inside the Killboard channel that should receive notifications.",
+    trackersTitle: "Trackers",
+    trackers: "Use /killboard-player, /killboard-guild, or /killboard-alliance to add a player, guild, or alliance by name to the current channel. The Killboard compares names without case sensitivity and normalizes whitespace; IDs are not required.",
+    regionsTitle: "Regions",
+    regions: "Collection checks the America, Europe, and Asia regions. There is no region filter setting: active trackers can match events from any of them.",
+    removeTitle: "Remove trackers",
+    remove: "Use /killboard-remove in a configured channel and choose the type (player, guild, or alliance). The command lists active trackers of that type in the channel so you can select one to remove. Removal applies to the current channel.",
+    removeAllTitle: "Remove the entire Killboard",
+    removeAll: "Use /killboard-removeall to remove the server's Killboard configuration, its associated channels and categories, and its trackers. Only the server owner can manage this action.",
   },
   docsBalanceChannel: {
     title: "💰 Manage Balance",
@@ -290,7 +325,7 @@ export const enUs = {
     updateSellerFeeCommand: "/update-seller-fee",
     expirationDescInitital: "The bot's expiration is currently set to",
     expirationDescStrong: "unlimited time",
-    expirationDescFinal: ", as the bot is completely free.",
+    expirationDescFinal: ", because the free plan has no expiration.",
     eventDescriptionInitial: "To create the",
     eventDescriptionStrong: "event",
     eventDescriptionFinal: ", just click the button",
@@ -388,13 +423,14 @@ export const enUs = {
   navBar: {
     home: "Home",
     docs: "Documentation",
+    dashboard: "Dashboard",
     support: "Support",
     contribution: "Make a Donation",
     terms: "Terms of Service",
     privacy: "Privacy Policy",
   },
   footer: {
-    rights: "© 2025 Albion Event Bot. All rights reserved.",
+    rights: "© 2027 Albion Event Bot. All rights reserved.",
     madeWithLove: "Made with ❤️ by the development team.",
     thanksMessage: "Thank you for using Albion Event Bot! Your journey in Albion Online is easier with us.",
   },
@@ -402,7 +438,7 @@ export const enUs = {
     home: {
       title: "Albion Event Bot - Loot Split & Market Price",
       description:
-        "Free bot for Albion Online with automatic Loot Split, market price checking, and event alerts. Optimize your game with ease!",
+        "Albion Event Bot for Albion Online with free community features, optional Premium plans, automatic Loot Split, market price checking, and event alerts.",
       keywords: [
         "Albion Online bot",
         "Bot for Albion",
@@ -419,40 +455,40 @@ export const enUs = {
     title: "Privacy Policy",
     infoCollectedTitle: "Information Collected",
     infoCollectedText:
-      "To provide a personalized experience, we collect only essential data such as your Discord server ID, preferred language, and selected game server (West or East). This information is used solely to optimize the bot's functionality.",
+      "We may process your Discord account ID, name and avatar; guild identifiers, names, icons and permissions; language and game server; and data needed for events, participants, presence, time, values and the Killboard. For paid plans, we process account, order, subscription, invoice, payment, refund, dispute and audit records. Card details are handled by Asaas and Stripe; the project does not store full card numbers or CVV.",
 
     dataUseTitle: "Data Usage",
     dataUseText:
-      "The bot does not access private messages nor act on behalf of users. Its use is limited to authorized functionalities, and any malicious or unauthorized activity is strictly prohibited and may result in a ban.",
+      "We use this data to authenticate access, check guild permissions, operate the bot and dashboard, manage events and participants, calculate values and fees, display the Killboard and provide support. Payment data is used to create and track plans, renewals, cancellations, refunds and disputes, including provider webhooks. We may use analytics metrics and cookies to understand site usage. The bot does not access private messages or send messages on users' behalf.",
 
     storageTitle: "Storage and Security",
     storageText:
-      "Collected data is securely stored and used exclusively to ensure the bot’s operation and the delivery of services such as price checking and event management.",
+      "We retain data as needed to operate the service, maintain security, provide support, resolve disputes and meet accounting or legal obligations. Guild operational records may be removed when the bot is no longer used, while billing, audit and transaction records may remain when needed for those purposes. We do not promise a fixed period or automatic deletion for every category. We use reasonable controls, but no online service is completely risk-free.",
 
     userRightsTitle: "User Rights",
     userRightsText:
-      "You have the right to request removal of your data at any time. Data will be retained as long as the bot remains active on your server, always ensuring data privacy and security.",
+      "You may request confirmation and access, correction, portability, deletion or objection where provided by applicable law. You may also ask about processing and withdraw consent where consent is the legal basis. We will assess each request, may verify your identity, and may retain information needed for security, legal claims, accounting or compliance. To exercise rights, contact celomice@gmail.com or Discord #celoaraujo.",
 
     updatesTitle: "Policy Updates",
     updatesText:
-      "If any changes to this policy occur, we will notify you in advance via our website and request your active consent to continue using our services.",
+      "We may update this policy to reflect changes to the service, law or data processing. We will publish the updated version on this page. Where the law requires a new legal basis or consent, we will follow the applicable process.",
 
     disclaimerTitle: "Disclaimer",
     disclaimerText:
-      "This bot uses data from the public Albion-data-project API but is not affiliated with or endorsed by Albion Online or its developers.",
+      "Discord, Asaas, Stripe, Google Analytics and Albion Online are third-party services subject to their own policies and terms. The bot uses public data related to the Albion-data-project and is not affiliated with or endorsed by Albion Online or its developers. We do not control third-party practices and cannot guarantee uninterrupted service.",
   },
   terms: {
     title: "Terms of Service",
     permissionsTitle: "Required Permissions",
     permissionsContent:
-      "By adding Albion Event Bot to your Discord server, you agree to grant the following permissions: `View Channels`, `Send Messages`, `Manage Channels`, `Manage Messages`, `Add Reactions`, `Read Message History`, `Connect`, `Speak`, `Embed Links`, `Use External Emojis`.",
+      "By adding Albion Event Bot to a guild, the administrator authorizes the permissions requested in Discord, which may include viewing and sending messages, managing channels and messages, reading history, connecting to and speaking in voice channels, embedding links, using external emojis and responding to interactions. The installer must have authority to grant those permissions.",
 
     restrictionsTitle: "Usage Restrictions",
     restrictionsContent:
-      "The bot does not read private messages or send messages on behalf of users. It must not be used for malicious, abusive purposes, or in violation of Discord’s Terms of Service.",
+      "The bot does not read direct messages or act on users' behalf outside its authorized functions. You must not use it for abuse, fraud, unauthorized automation, or violations of Discord's or Albion Online's rules or applicable law. We may limit or suspend the service to protect the platform, users or third parties.",
     acceptanceTitle: "Acceptance of Terms",
     acceptanceContent:
-      "By using the bot, you agree to these Terms of Service. If you do not agree, please remove the bot from your server.",
+      "The bot offers free features and, where available, Premium plans, trials and voluntary contributions. Plans may be one-time or recurring as shown at checkout; payments are processed by Asaas or Stripe. You may cancel renewal where the option is available, and paid access may continue until the end of the period already paid. Cancellation or refund requests are reviewed individually, subject to mandatory legal rights; no refund is promised outside those rights. The relationship is governed by applicable law without limiting mandatory consumer rights. By using the service, you accept these terms. If you disagree, remove the bot and do not complete a payment.",
     contactTitle: "Contact",
     contactContent:
       "If you have any questions, suggestions, or need support, feel free to reach out via email at celomice@gmail.com or on Discord at #celoaraujo.",
