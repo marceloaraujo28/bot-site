@@ -20,9 +20,15 @@ const {
 
 assert.equal(configuredStripeEnvironment(undefined), 'sandbox');
 assert.equal(stripeSecretKey('sk_test_local', 'sandbox'), 'sk_test_local');
+assert.equal(stripeSecretKey('rk_test_local', 'sandbox'), 'rk_test_local');
 assert.throws(() => stripeSecretKey('sk_live_local', 'sandbox'), /stripe_key_environment_mismatch/);
+assert.throws(() => stripeSecretKey('rk_live_local', 'sandbox'), /stripe_key_environment_mismatch/);
 assert.equal(stripeSecretKey('sk_live_local', 'production'), 'sk_live_local');
+assert.equal(stripeSecretKey('rk_live_local', 'production'), 'rk_live_local');
 assert.throws(() => stripeSecretKey('sk_test_local', 'production'), /stripe_key_environment_mismatch/);
+assert.throws(() => stripeSecretKey('rk_test_local', 'production'), /stripe_key_environment_mismatch/);
+assert.throws(() => stripeSecretKey('pk_live_public', 'production'), /stripe_key_environment_mismatch/);
+assert.throws(() => stripeSecretKey(undefined, 'production'), /stripe_key_environment_mismatch/);
 assert.equal(stripeModeMatches(false, 'sandbox'), true);
 assert.equal(stripeModeMatches(true, 'sandbox'), false);
 assert.equal(stripeModeMatches(true, 'production'), true);

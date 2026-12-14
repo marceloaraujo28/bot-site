@@ -19,7 +19,10 @@ export function stripeEnvironmentSqlLiteral(environment = configuredStripeEnviro
 }
 
 export function stripeSecretKey(value: string | undefined, environment = configuredStripeEnvironment()) {
-  const expectedPrefix = environment === "production" ? "sk_live_" : "sk_test_";
-  if (!value?.startsWith(expectedPrefix)) throw new Error("stripe_key_environment_mismatch");
+  const modePrefix = environment === "production" ? "live" : "test";
+  const validPrefixes = [`sk_${modePrefix}_`, `rk_${modePrefix}_`];
+  if (!value || !validPrefixes.some((prefix) => value.startsWith(prefix))) {
+    throw new Error("stripe_key_environment_mismatch");
+  }
   return value;
 }
