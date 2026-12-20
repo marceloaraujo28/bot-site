@@ -69,6 +69,7 @@ function formatSyncDelay(milliseconds: number, language: Locale) {
 
 export function KillboardRegionStatus({ guildId, language }: { guildId: string; language: Locale }) {
   const [regions, setRegions] = useState<RegionStatus[] | null>(null);
+  const [observedAt, setObservedAt] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
@@ -81,20 +82,21 @@ export function KillboardRegionStatus({ guildId, language }: { guildId: string; 
           signal: controller.signal,
         });
         if (await notifyDashboardAuthFailure(response) || !response.ok) return;
-        const body = (await response.json()) as { regions?: RegionStatus[] };
-        if (!disposed && Array.isArray(body.regions)) setRegions(body.regions);
+        const body = (await response.json()) as { regions?: RegionStatus[]; observedAt?: string };
+        if (!disposed && Array.isArray(body.regions)) {
+          setRegions(body.regions);
+          setObservedAt(body.observedAt ? new Date(body.observedAt).getTime() : Date.now());
+        }
       } catch {
         // Keep the latest known status visible if a refresh fails.
       }
     };
 
     void refresh();
-    const poll = window.setInterval(() => void refresh(), 60_000);
     const clock = window.setInterval(() => setNow(Date.now()), 10_000);
     return () => {
       disposed = true;
       controller.abort();
-      window.clearInterval(poll);
       window.clearInterval(clock);
     };
   }, [guildId]);
@@ -120,7 +122,7 @@ export function KillboardRegionStatus({ guildId, language }: { guildId: string; 
           const syncDelay = lastSuccess !== null && latestEventOccurredAt !== null
             ? Math.max(0, lastSuccess - latestEventOccurredAt)
             : null;
-          const staleWithoutFailure = lastSuccess !== null && now - lastSuccess >= STALE_AFTER_MS && persistedOutage === null;
+          const staleWithoutFailure = lastSuccess !== null && (observedAt ?? now) - lastSuccess >= STALE_AFTER_MS && persistedOutage === null;
           const online = Boolean(state && persistedOutage === null && lastSuccess !== null && !staleWithoutFailure);
           const feedHasNoRecentEvents = latestEventOccurredAt !== null && now - latestEventOccurredAt > FEED_STALE_AFTER_MS;
           const statusText = !state

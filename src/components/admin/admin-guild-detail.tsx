@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { Locale } from "@/config/i18n.config";
 import { dashboardText } from "@/components/dashboard/messages";
+import { FREE_EVENT_LIMIT, FREE_KILLBOARD_LIMIT } from "@/lib/free-usage-limits";
 
 type Language = Locale;
 type Action = "grant" | "change" | "extend" | "revoke" | "revoke_trial" | "end_premium";
@@ -66,8 +67,8 @@ export function AdminGuildDetail({ language, detail }: { language: Language; det
   const guildId = String(guild.id ?? "");
   const installed = Boolean(guild.installedAt);
   const usage = [
-    ["EVENTS_STARTED", dashboardText(language, "Eventos iniciados", "Events started", "Eventos iniciados", "Начатые события", "Rozpoczęte wydarzenia", "Başlatılan etkinlikler"), billing.usage.EVENTS_STARTED ?? 0, billing.features.includes("EVENTS") ? "∞" : "3"],
-    ["KILLBOARD_NOTIFICATION", "Killboard", billing.usage.KILLBOARD_NOTIFICATION ?? 0, billing.features.includes("KILLBOARD") ? "∞" : "30"],
+    ["EVENTS_STARTED", dashboardText(language, "Eventos iniciados", "Events started", "Eventos iniciados", "Начатые события", "Rozpoczęte wydarzenia", "Başlatılan etkinlikler"), billing.usage.EVENTS_STARTED ?? 0, billing.features.includes("EVENTS") ? "∞" : String(FREE_EVENT_LIMIT)],
+    ["KILLBOARD_NOTIFICATION", "Killboard", billing.usage.KILLBOARD_NOTIFICATION ?? 0, billing.features.includes("KILLBOARD") ? "∞" : String(FREE_KILLBOARD_LIMIT)],
     ["MARKET_QUERY", "Market", billing.usage.MARKET_QUERY ?? 0, "∞"],
   ];
 

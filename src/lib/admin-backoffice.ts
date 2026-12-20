@@ -1,6 +1,7 @@
 import "server-only";
 
 import { databasePool } from "@/lib/database";
+import { paidAccessEndSql } from "@/lib/paid-access-expiry";
 import { getDashboardBillingState, hasActivePremium, lockGuildBilling, type BillingPlan } from "@/lib/billing";
 import { randomUUID } from "crypto";
 
@@ -715,16 +716,16 @@ export async function applyManualPlanChange(guildId: string, input: ManualPlanIn
     if (!["revoke", "revoke_trial", "end_premium"].includes(input.action)) {
       const open = await client.query(`SELECT 1 FROM "BillingPaymentOrder" WHERE "guildId" = $1 AND status IN ('CREATING','PENDING','UNCERTAIN','REVIEW') LIMIT 1`, [guildId]);
       if (open.rowCount) throw new Error("pending_payment");
-      const paid = await client.query(`SELECT 1 FROM "BillingSubscription" WHERE "guildId" = $1 AND provider IN ('ASAAS','STRIPE') AND status IN ('ACTIVE','TRIALING') AND ("currentPeriodEnd" IS NULL OR "currentPeriodEnd" > (NOW() AT TIME ZONE 'UTC')) LIMIT 1`, [guildId]);
+      const paid = await client.query(`SELECT 1 FROM "BillingSubscription" WHERE "guildId" = $1 AND provider IN ('ASAAS','STRIPE') AND status IN ('ACTIVE','TRIALING') AND ("currentPeriodEnd" IS NULL OR ${paidAccessEndSql('"currentPeriodEnd"', 'provider')} > (NOW() AT TIME ZONE 'UTC')) LIMIT 1`, [guildId]);
       if (paid.rowCount) throw new Error("active_paid_plan");
     }
     if (input.action === "end_premium") {
-      const subscriptions = await client.query(`SELECT id, product, provider, status, "externalSubscriptionId", "currentPeriodEnd" AT TIME ZONE 'UTC' AS "currentPeriodEnd" FROM "BillingSubscription" WHERE "guildId" = $1 AND status IN ('ACTIVE','TRIALING') AND ("currentPeriodEnd" IS NULL OR "currentPeriodEnd" > (NOW() AT TIME ZONE 'UTC')) FOR UPDATE`, [guildId]);
+      const subscriptions = await client.query(`SELECT id, product, provider, status, "externalSubscriptionId", "currentPeriodEnd" AT TIME ZONE 'UTC' AS "currentPeriodEnd" FROM "BillingSubscription" WHERE "guildId" = $1 AND status IN ('ACTIVE','TRIALING') AND ("currentPeriodEnd" IS NULL OR ${paidAccessEndSql('"currentPeriodEnd"', 'provider')} > (NOW() AT TIME ZONE 'UTC')) FOR UPDATE`, [guildId]);
       const entitlements = await snapshotEntitlements(client, guildId);
       const activeEntitlements = entitlements.filter((item) => item.active && (item.feature === 'EVENTS' || item.feature === 'KILLBOARD') && (!item.validUntil || item.validUntil > now));
       if (!subscriptions.rowCount && !activeEntitlements.length) throw new Error("no_active_premium");
       before = { subscriptions: subscriptions.rows, entitlements };
-      await client.query(`UPDATE "BillingSubscription" SET status = 'EXPIRED', "currentPeriodEnd" = NOW() AT TIME ZONE 'UTC', "updatedAt" = NOW() AT TIME ZONE 'UTC' WHERE "guildId" = $1 AND status IN ('ACTIVE','TRIALING') AND ("currentPeriodEnd" IS NULL OR "currentPeriodEnd" > (NOW() AT TIME ZONE 'UTC'))`, [guildId]);
+      await client.query(`UPDATE "BillingSubscription" SET status = 'EXPIRED', "currentPeriodEnd" = NOW() AT TIME ZONE 'UTC', "updatedAt" = NOW() AT TIME ZONE 'UTC' WHERE "guildId" = $1 AND status IN ('ACTIVE','TRIALING') AND ("currentPeriodEnd" IS NULL OR ${paidAccessEndSql('"currentPeriodEnd"', 'provider')} > (NOW() AT TIME ZONE 'UTC'))`, [guildId]);
       await client.query(`UPDATE "GuildEntitlement" SET active = false, "updatedAt" = NOW() AT TIME ZONE 'UTC' WHERE "guildId" = $1 AND active = true`, [guildId]);
       after = { status: 'EXPIRED', refunded: false, endedSubscriptionIds: subscriptions.rows.map((row) => row.id) };
     } else if (input.action === "revoke_trial") {

@@ -8,9 +8,7 @@ import { TrialActivationButton } from "@/components/dashboard/trial-activation-b
 import { Locale } from "@/config/i18n.config";
 import { dashboardText } from "./messages";
 import { KillboardRegionStatus } from "./killboard-region-status";
-
-const FREE_EVENT_LIMIT = 3;
-const FREE_KILLBOARD_LIMIT = 30;
+import { FREE_EVENT_LIMIT, FREE_KILLBOARD_LIMIT } from "@/lib/free-usage-limits";
 
 function formatDate(value: string, language: Locale) {
   return new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(new Date(value));

@@ -3,6 +3,7 @@ import { randomUUID } from "crypto";
 import Stripe from "stripe";
 import { databasePool } from "@/lib/database";
 import { hasActivePremium, lockGuildBilling } from "@/lib/billing";
+import { paidAccessEnd } from "@/lib/paid-access-expiry";
 import { configuredStripeEnvironment, stripeEnvironmentSqlLiteral, stripeModeMatches, stripeSecretKey } from "@/lib/stripe-environment";
 
 const PRICES: Record<number, number> = { 1: 500, 6: 2300, 12: 4500 };
@@ -740,7 +741,8 @@ async function syncSubscription(snapshot: Stripe.Subscription, hook: StripeHookC
     const terminalUnpaidCheckout = !hasPaidInvoice.rowCount && ["canceled", "incomplete_expired"].includes(subscription.status)
       ? await reconcileExpiredStripeOrder(client, stripeConfig(), guildId, orderId)
       : false;
-    const periodUnexpired = Boolean(hasPaidInvoice.rowCount && local.rows[0].currentPeriodEnd && local.rows[0].currentPeriodEnd.getTime() > Date.now());
+    const periodUnexpired = Boolean(hasPaidInvoice.rowCount && ["ACTIVE", "TRIALING"].includes(local.rows[0].status)
+      && local.rows[0].currentPeriodEnd && paidAccessEnd(local.rows[0].currentPeriodEnd).getTime() > Date.now());
     const effectiveStatus = !hasPaidInvoice.rowCount ? subscription.status === "canceled" || subscription.status === "incomplete_expired" ? "CANCELED" : "PAST_DUE"
       : periodUnexpired ? (local.rows[0].status === "TRIALING" ? "TRIALING" : "ACTIVE")
       : subscription.status === "canceled" ? "CANCELED" : "EXPIRED";
