@@ -96,10 +96,18 @@ async function run() {
   assert.equal(await billing.hasFeature(guildId, 'KILLBOARD', beforeNow), true);
   assert.equal(siteBefore.recurringSubscription, null, 'the cancellation fixture is Stripe, not Asaas');
 
-  // The boundary is exclusive: precisely at the subscription expiration,
-  // neither reader grants subscription features even if its entitlement is
-  // still valid for a few milliseconds longer.
-  const atExpiry = subscription.rows[0].currentPeriodEnd;
+  // Paid access lasts through the UTC day of expiry, with an exclusive
+  // midnight boundary. Provider timestamps remain unchanged.
+  const providerEnd = subscription.rows[0].currentPeriodEnd;
+  const atExpiry = new Date(Math.ceil(providerEnd.getTime() / 86_400_000) * 86_400_000);
+  if (atExpiry > providerEnd) {
+    const [siteGrace, botGrace] = await Promise.all([
+      getDashboardBillingState(guildId, providerEnd),
+      billing.getGuildBillingState(guildId, providerEnd),
+    ]);
+    assert.equal(siteGrace.plan, 'BUNDLE');
+    assert.equal(botGrace.plan, 'BUNDLE');
+  }
   const [siteAtExpiry, botAtExpiry] = await Promise.all([
     getDashboardBillingState(guildId, atExpiry),
     billing.getGuildBillingState(guildId, atExpiry),
@@ -114,7 +122,7 @@ async function run() {
   // before a provider cancellation webhook changes the status.
   await pool.query(`
     UPDATE "BillingSubscription"
-    SET "currentPeriodEnd" = (NOW() AT TIME ZONE 'UTC') - INTERVAL '1 second',
+    SET "currentPeriodEnd" = (NOW() AT TIME ZONE 'UTC') - INTERVAL '2 days',
         "updatedAt" = NOW() AT TIME ZONE 'UTC'
     WHERE id = $1
   `, [subscriptionId]);
@@ -134,7 +142,7 @@ async function run() {
   assert.equal(botStale.features.size, 0);
   await pool.query(`
     UPDATE "GuildEntitlement"
-    SET "validUntil" = (NOW() AT TIME ZONE 'UTC') - INTERVAL '1 second',
+    SET "validUntil" = (NOW() AT TIME ZONE 'UTC') - INTERVAL '2 days',
         "updatedAt" = NOW() AT TIME ZONE 'UTC'
     WHERE "subscriptionId" = $1
   `, [subscriptionId]);

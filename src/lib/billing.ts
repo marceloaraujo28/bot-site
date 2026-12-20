@@ -1,4 +1,5 @@
 import { databasePool } from "@/lib/database";
+import { paidAccessEndSql } from "@/lib/paid-access-expiry";
 
 type BillingClient = { query: typeof databasePool.query };
 export async function lockGuildBilling(client: BillingClient, guildId: string) {
@@ -8,12 +9,12 @@ export async function lockGuildBilling(client: BillingClient, guildId: string) {
 export async function hasActivePremium(client: BillingClient, guildId: string) {
   const result = await client.query<{ active: boolean }>(`SELECT EXISTS (
     SELECT 1 FROM "BillingSubscription" WHERE "guildId" = $1 AND product IN ('EVENTS_MARKET', 'KILLBOARD', 'BUNDLE')
-      AND status IN ('ACTIVE','TRIALING') AND ("currentPeriodEnd" IS NULL OR "currentPeriodEnd" > (NOW() AT TIME ZONE 'UTC'))
+      AND status IN ('ACTIVE','TRIALING') AND ("currentPeriodEnd" IS NULL OR ${paidAccessEndSql('"currentPeriodEnd"', 'provider')} > (NOW() AT TIME ZONE 'UTC'))
     UNION ALL
     SELECT 1 FROM "GuildEntitlement" entitlement LEFT JOIN "BillingSubscription" subscription ON subscription.id = entitlement."subscriptionId"
       WHERE entitlement."guildId" = $1 AND entitlement.active = true
-      AND entitlement.feature IN ('EVENTS','KILLBOARD') AND (entitlement."validUntil" IS NULL OR entitlement."validUntil" > (NOW() AT TIME ZONE 'UTC'))
-      AND (entitlement.source = 'MANUAL' OR (subscription.status IN ('ACTIVE','TRIALING') AND (subscription."currentPeriodEnd" IS NULL OR subscription."currentPeriodEnd" > (NOW() AT TIME ZONE 'UTC'))))
+      AND entitlement.feature IN ('EVENTS','KILLBOARD') AND (entitlement."validUntil" IS NULL OR ${paidAccessEndSql('entitlement."validUntil"', 'subscription.provider')} > (NOW() AT TIME ZONE 'UTC'))
+      AND (entitlement.source = 'MANUAL' OR (subscription.status IN ('ACTIVE','TRIALING') AND (subscription."currentPeriodEnd" IS NULL OR ${paidAccessEndSql('subscription."currentPeriodEnd"', 'subscription.provider')} > (NOW() AT TIME ZONE 'UTC'))))
   ) AS active`, [guildId]);
   return result.rows[0].active;
 }
@@ -63,11 +64,11 @@ export async function getDashboardBillingState(guildId: string, now = new Date()
       status: "ACTIVE" | "TRIALING";
       currentPeriodEnd: Date | null;
     }>(
-      `SELECT "product", "status", "currentPeriodEnd" AT TIME ZONE 'UTC' AS "currentPeriodEnd"
+      `SELECT "product", "status", ${paidAccessEndSql('"currentPeriodEnd"', 'provider')} AT TIME ZONE 'UTC' AS "currentPeriodEnd"
        FROM "BillingSubscription"
        WHERE "guildId" = $1
          AND "status" = ANY($2::"BillingSubscriptionStatus"[])
-         AND ("currentPeriodEnd" IS NULL OR "currentPeriodEnd" > $3)
+         AND ("currentPeriodEnd" IS NULL OR ${paidAccessEndSql('"currentPeriodEnd"', 'provider')} > $3)
        ORDER BY "createdAt" DESC`,
       [guildId, ACTIVE_STATUSES, utcTimestamp(now)],
     ),
@@ -80,12 +81,12 @@ export async function getDashboardBillingState(guildId: string, now = new Date()
        LEFT JOIN "BillingSubscription" subscription ON subscription."id" = entitlement."subscriptionId"
        WHERE entitlement."guildId" = $1
          AND entitlement."active" = true
-         AND (entitlement."validUntil" IS NULL OR entitlement."validUntil" > $2)
+         AND (entitlement."validUntil" IS NULL OR ${paidAccessEndSql('entitlement."validUntil"', 'subscription.provider')} > $2)
          AND (
            entitlement."source" = 'MANUAL'
            OR (
              subscription."status" = ANY($3::"BillingSubscriptionStatus"[])
-             AND (subscription."currentPeriodEnd" IS NULL OR subscription."currentPeriodEnd" > $2)
+             AND (subscription."currentPeriodEnd" IS NULL OR ${paidAccessEndSql('subscription."currentPeriodEnd"', 'subscription.provider')} > $2)
            )
          )`,
       [guildId, utcTimestamp(now), ACTIVE_STATUSES],
@@ -205,7 +206,7 @@ export async function activateDashboardTrial(guildId: string, discordUserId: str
          AND (
            ("provider" = ANY($2::"BillingProvider"[])
              AND "status" = 'ACTIVE'
-             AND ("currentPeriodEnd" IS NULL OR "currentPeriodEnd" > $3))
+             AND ("currentPeriodEnd" IS NULL OR ${paidAccessEndSql('"currentPeriodEnd"', 'provider')} > $3))
            OR ("provider" = ANY($2::"BillingProvider"[])
              AND metadata->>'recurring' = 'true'
              AND ("provider" = 'STRIPE' OR "externalSubscriptionId" NOT LIKE 'checkout:%')

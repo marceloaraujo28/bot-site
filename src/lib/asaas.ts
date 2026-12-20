@@ -4,6 +4,7 @@ import { isIP } from "node:net";
 import QRCode from "qrcode";
 import { databasePool } from "@/lib/database";
 import { hasActivePremium, lockGuildBilling } from "@/lib/billing";
+import { paidAccessEnd } from "@/lib/paid-access-expiry";
 
 const PRICES: Record<number, number> = { 1: 1700, 6: 9000, 12: 17000 };
 const PIX_VALIDITY_SECONDS = 5 * 60;
@@ -1883,7 +1884,8 @@ async function processSubscriptionLifecycleEvent(event: AsaasEvent, hook: { id: 
     const remoteActive = providerResult.status === "ACTIVE";
     const externalInactive = ["INACTIVE", "DELETED", "EXPIRED"].includes(providerResult.status);
     const periodEnd = local.currentPeriodEnd;
-    const paidPeriodCurrent = periodEnd !== null && periodEnd.getTime() > Date.now();
+    const paidPeriodCurrent = ["ACTIVE", "TRIALING"].includes(local.status)
+      && periodEnd !== null && paidAccessEnd(periodEnd).getTime() > Date.now();
     const priorCancellation = local.metadata.cancellation as Record<string, unknown> | undefined;
     const cancellationInFlight = ["REQUESTED", "UNCERTAIN"].includes(nonEmptyString(priorCancellation?.status) ?? "");
     const clearConfirmedCancellation = remoteActive && !cancellationInFlight;
